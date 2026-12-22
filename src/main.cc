@@ -245,6 +245,20 @@ int main(int argc, char * * argv)
               seeds ? (100.0 * static_cast<double>(sk)
                        / static_cast<double>(seeds)) : 0.0);
     }
+  /* --stage-cut: restarts, not compute -- a cut restart still paid for its
+     first stage. The denominator excludes each key's first restart, which
+     is never tested. */
+  if (opt_hillclimb && (opt_stage_cut > 0))
+    {
+      const unsigned long long sk =
+        static_cast<unsigned long long>(stage_cut_skipped());
+      const unsigned long long seen =
+        static_cast<unsigned long long>(stage_cut_seen());
+      fprintf(stderr, "Stage cut: ended %llu restart%s after the first stage, "
+              "of %llu tested (%.1f%%)\n", sk, (sk == 1) ? "" : "s", seen,
+              seen ? (100.0 * static_cast<double>(sk)
+                      / static_cast<double>(seen)) : 0.0);
+    }
   fprintf(stderr, "Finished in %.2f s using %d thread%s\n",
           secs, opt_threads, (opt_threads == 1) ? "" : "s");
   fprintf(stderr, "Precomputed %zu rotor table%s (%.1f MB); peak memory %.0f MB\n",

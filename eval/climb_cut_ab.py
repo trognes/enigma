@@ -106,7 +106,9 @@ ARMS = {"base": {},
         "gc250": {"_ARGS": "--gated-cap 250"},
         "gc300": {"_ARGS": "--gated-cap 300"},
         "gcq80": {"_ARGS": "--gated-cap 200", "ENIGMA_GATE_Q": "0.8"},
-        "gcq95": {"_ARGS": "--gated-cap 200", "ENIGMA_GATE_Q": "0.95"}}
+        "gcq95": {"_ARGS": "--gated-cap 200", "ENIGMA_GATE_Q": "0.95"},
+        # --stage-cut on top of the shipped --gated-cap (ENHANCEMENTS.md 26).
+        "gcsc30": {"_ARGS": "--gated-cap 200 --stage-cut 30"}}
 GATES = {}   # length -> score gate for the "gated" arm, from --gate
 
 

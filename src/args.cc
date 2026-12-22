@@ -83,6 +83,7 @@ void parse_args(int argc, char * * argv)
   opt_perturb = default_perturb;   /* --random kick size (default 10); K=0 is a legal control */
   opt_biased_random = 0.0;         /* --biased-random T (0 = uniform kick) */
   opt_gated_cap = 0;               /* --gated-cap N (0 = off) */
+  opt_stage_cut = 0;               /* --stage-cut P (0 = off) */
   opt_random_set = false;
   opt_exhaust = 0;    /* --exhaust E forced pairs, 0 = off */
   opt_staged = 0;   /* --score schedule string, or 0 for the single-model climb */
@@ -118,7 +119,7 @@ void parse_args(int argc, char * * argv)
          OPT_DOUBLINGREPORT, OPT_DOUBLINGZ,
          OPT_DOUBLINGMM, OPT_NOPREFLIGHT, OPT_CRIBSEEDS, OPT_SCTANDEM,
          OPT_SEEDDEDUP, OPT_SEEDDEDUPBITS, OPT_SEEDDEDUPMAX,
-         OPT_GATEDCAP };
+         OPT_GATEDCAP, OPT_STAGECUT };
 
   /* Long-option aliases for the short flags (Part A of archived/REDESIGN.md), plus the two
      long-only options above (Part B). Each aliased long name maps onto its short value,
@@ -159,6 +160,7 @@ void parse_args(int argc, char * * argv)
       { "random",         required_argument, nullptr, OPT_RANDOM  },
       { "biased-random",  required_argument, nullptr, OPT_BIASEDRANDOM },
       { "gated-cap",      required_argument, nullptr, OPT_GATEDCAP },
+      { "stage-cut",      required_argument, nullptr, OPT_STAGECUT },
       { "exhaust",        required_argument, nullptr, OPT_EXHAUST },
       { "true-key",       required_argument, nullptr, OPT_TRUEKEY },
       { "dump-all",       no_argument,       nullptr, OPT_DUMPALL },
@@ -300,6 +302,9 @@ void parse_args(int argc, char * * argv)
           break;
         case OPT_GATEDCAP:
           opt_gated_cap = parse_opt_int(optarg, "--gated-cap");
+          break;
+        case OPT_STAGECUT:
+          opt_stage_cut = parse_opt_int(optarg, "--stage-cut");
           break;
         case OPT_EXHAUST:
           opt_exhaust = parse_opt_int(optarg, "--exhaust");
@@ -884,6 +889,42 @@ void parse_args(int argc, char * * argv)
               "calibrated on plain climbs, not pinned ones)");
     }
 
+  /* --stage-cut P: the cut sits between the first --score stage and the
+     rest, so it needs a climb with restarts to cut; the gate is calibrated
+     from plain first stages, so it is refused wherever the unit is not a
+     plain climb; and it is in score units, which --int's keys are not. The
+     stage count is checked further down, once the schedule is parsed. */
+  if (opt_stage_cut != 0)
+    {
+      if ((opt_stage_cut < 1) || (opt_stage_cut > 99))
+        fatal("Illegal --stage-cut (must be a percentile 1 to 99, or 0 for "
+              "off)");
+      if (! opt_hillclimb)
+        fatal("--stage-cut needs -c (it cuts the plugboard climb)");
+      if (opt_restarts < 2)
+        fatal("--stage-cut needs -R 2 or more (a key's first restart is "
+              "never cut, so with fewer there is nothing to cut)");
+      if (opt_anneal > 0)
+        fatal("--stage-cut is not supported with -A (simulated annealing has "
+              "no staged climb)");
+      if (opt_intscore)
+        fatal("--stage-cut is not supported with --int (its gate is in score "
+              "units)");
+      if (opt_crib_text || opt_crib_list)
+        fatal("--stage-cut is not supported with --crib/--crib-list (its gate "
+              "is calibrated on plain climbs, not crib-seeded ones)");
+      if (opt_self_crib_seeds > 0)
+        fatal("--stage-cut is not supported with --self-crib-seeds (its gate "
+              "is calibrated on plain climbs, not seeded ones)");
+      if (opt_exhaust > 0)
+        fatal("--stage-cut is not supported with --exhaust (its gate is "
+              "calibrated on plain climbs, not pinned ones)");
+      if ((opt_prefilter > 0) || (opt_prefilter_frac > 0.0))
+        fatal("--stage-cut is not supported with -F");
+      if (opt_tune_phase > 0)
+        fatal("--stage-cut is not supported with --tune-phase");
+    }
+
   /* --biased-random T: the kick, drawn from exp(z / T) over the single-plug IC
      scores instead of uniformly. Rejected wherever the kick is not the thing
      that starts the climb -- those sites call perturb_steckerbrett() at their
@@ -1236,6 +1277,10 @@ void parse_args(int argc, char * * argv)
     fatal("--seed-dedup needs a staged --score schedule with a cheap first "
           "stage to key on (e.g. -S k4f10); with one stage there is no seed "
           "before the expensive climb");
+  if (opt_stage_cut && (opt_nstages < 2))
+    fatal("--stage-cut needs a staged --score schedule with a cheap first "
+          "stage to gate on (e.g. -S k4f10); with one stage there is nothing "
+          "after it to cut");
 
   if (opt_language &&
       ((strlen(opt_language) < 1) ||
