@@ -3579,8 +3579,8 @@ the plain build of the same compiler:
   runs spread 0.52–1.32 s; at 9 reps the control read +15% on `search`,
   and only at 30 did it settle to ±2.4%.
 
-**26. Cutting hopeless restarts between `k4` and `f10` — SCREENED,
-in-sample positive, NOT confirmed.** After a restart's cheap `k4` stage,
+**26. Cutting hopeless restarts between `k4` and `f10` — SCREENED and
+REPLICATED on a fresh seed; not built.** After a restart's cheap `k4` stage,
 skip its `f10` stage when the stage-0 score falls below a gate set from
 WRONG keys on the same ciphertext — `--gated-cap`'s calibration applied at
 the stage boundary. This differs from 2b's successive halving, which ranked
@@ -3603,11 +3603,17 @@ the 30th percentile, against `-S k4f10 -K --gated-cap 200`:
 Pooled +53 / −19, z ≈ +4.0; about the same against the plain climb. Gates
 from the 20th to the 50th percentile all read positive, and from the 80th
 up they lose (too many good restarts cut). At a budget of 32 the gain
-shrinks, and L = 107 reads 0.0. **The percentile was chosen on the same
-trials that score it**, and "break" is a converged restart at ≥ 50%
-before `--polish`, so this is a screen. Next: replicate on a fresh seed
-with the gate fixed at the 30th percentile in advance, then build it and
-A/B at matched wall time as `--gated-cap` was.
+shrinks, and L = 107 reads 0.0. The percentile was chosen on the same
+trials that score it, so it was then **replicated with everything fixed in
+advance** (`eval/results-stage-cut-rep.txt`, seed 151, same design, the
+screen's cost shares): +15 / −5, +21 / −10, +14 / −3 at L = 80 / 107 /
+167, pooled **+50 / −18, z = +3.88**, against the screen's +53 / −19. All
+twelve cells are positive (both baselines, budgets 16 and 32). Still a
+simulation — "break" is a converged restart at ≥ 50% before `--polish`,
+the cost share is a separate noisy timing, and the gate comes from one
+wrong wheel order rather than the sweep's — so the next step is to build
+it, calibrate the gate per run as `--gated-cap` does, and A/B end to end
+at matched wall time.
 
 ## Maintainability and packaging
 
