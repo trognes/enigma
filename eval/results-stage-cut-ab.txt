@@ -1,0 +1,37 @@
+--stage-cut end-to-end A/B (eval/climb_cut_ab.py + eval/stage_cut_ab_report.py)
+
+Seed 163, 3000 paired trials per length, rotor key given, 10-pair board
+hidden, authentic plaintext, recipe -c -S k4f10 -K --polish -l wehrmacht.
+Arms: plain recipe -R 16; --gated-cap 200 -R 16; --gated-cap 200
+--stage-cut 30 at R' = 1 + 15 / ratio, where ratio is the cut's wrong-key
+cost per restart relative to --gated-cap 200 alone
+(eval/results-stage-cut-wrongkey.txt: 0.842 / 0.716 / 0.831 at
+L = 80 / 107 / 167, so R' = 19 / 22 / 19). Each key's first restart is
+never cut, hence the 1 +.
+
+CAVEAT: L = 107's ratio (0.716) is an outlier against the other two and
+the +-0.03 timing scatter seen before; at ~0.80 its matched R' would be
+20, so that cell's gain is likely inflated by ~2 free restarts.
+
+L=80: 3000 paired trials
+  base           -R 16: break50  812  exact  658  mean  33.4%
+  gatedcap@16    -R 16: break50  792  exact  638  mean  32.8%
+  gcsc30@19      -R 19: break50  820  exact  657  mean  33.4%
+  gcsc30@19 vs gatedcap@16: +63 -35, z = +2.83
+  gatedcap@16 vs base: +28 -48, z = -2.29
+  gcsc30@19 vs base: +82 -74, z = +0.64
+L=107: 3000 paired trials
+  base           -R 16: break50 1564  exact 1413  mean  56.1%
+  gatedcap@16    -R 16: break50 1521  exact 1376  mean  54.8%
+  gcsc30@22      -R 22: break50 1622  exact 1473  mean  57.8%
+  gcsc30@22 vs gatedcap@16: +145 -44, z = +7.35
+  gatedcap@16 vs base: +22 -65, z = -4.61
+  gcsc30@22 vs base: +143 -85, z = +3.84
+L=167: 3000 paired trials
+  base           -R 16: break50 2715  exact 2656  mean  91.1%
+  gatedcap@16    -R 16: break50 2710  exact 2652  mean  91.0%
+  gcsc30@19      -R 19: break50 2725  exact 2665  mean  91.4%
+  gcsc30@19 vs gatedcap@16: +38 -23, z = +1.92
+  gatedcap@16 vs base: +16 -21, z = -0.82
+  gcsc30@19 vs base: +49 -39, z = +1.07
+pooled, stage cut vs --gated-cap alone: +246 -102, z = +7.72
