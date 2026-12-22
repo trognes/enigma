@@ -1,0 +1,137 @@
+Stage-boundary restart cut -- SCREEN (eval/stage_cut_screen.py), seed 149
+600 trials per length, -R 100 recorded per trial, rotor key given,
+10-pair board hidden, -S k4f10 -K -l wehrmacht. In-sample: the gate
+quantile is read off the same trials that score it.
+
+--- wrong-key cost (results-stage-cut-cost.txt)
+seconds per restart over 676 wrong keys, -R 5 minus -R 1, min of 2 reps, 6 fixtures
+
+L=80: k4 80 us, k4f10 313 us, k4f10 gated 242 us; share 0.257 plain, 0.332 gated
+L=107: k4 93 us, k4f10 271 us, k4f10 gated 254 us; share 0.344 plain, 0.367 gated
+L=167: k4 93 us, k4f10 351 us, k4f10 gated 308 us; share 0.266 plain, 0.303 gated
+
+--- simulation
+
+=== baseline k4f10
+L=80 B=16 share=0.257: base breaks 167/600
+  q=0.20 -R  19: breaks 178 (+15 -4, z=+2.52); good restarts kept 453/466 (97%)
+  q=0.30 -R  21: breaks 179 (+19 -7, z=+2.35); good restarts kept 481/503 (96%)
+  q=0.40 -R  23: breaks 176 (+22 -13, z=+1.52); good restarts kept 507/552 (92%)
+  q=0.50 -R  25: breaks 186 (+33 -14, z=+2.77); good restarts kept 534/605 (88%)
+  q=0.60 -R  29: breaks 176 (+37 -28, z=+1.12); good restarts kept 577/708 (81%)
+  q=0.70 -R  33: breaks 170 (+33 -30, z=+0.38); good restarts kept 605/796 (76%)
+  q=0.80 -R  39: breaks 162 (+40 -45, z=-0.54); good restarts kept 613/938 (65%)
+  q=0.90 -R  48: breaks 147 (+33 -53, z=-2.16); good restarts kept 584/1171 (50%)
+  q=0.95 -R  54: breaks 124 (+24 -67, z=-4.51); good restarts kept 494/1334 (37%)
+L=80 B=32 share=0.257: base breaks 223/600
+  q=0.20 -R  38: breaks 228 (+14 -9, z=+1.04); good restarts kept 883/909 (97%)
+  q=0.30 -R  41: breaks 235 (+24 -12, z=+2.00); good restarts kept 948/995 (95%)
+  q=0.40 -R  46: breaks 235 (+27 -15, z=+1.85); good restarts kept 1025/1122 (91%)
+  q=0.50 -R  51: breaks 236 (+32 -19, z=+1.82); good restarts kept 1091/1252 (87%)
+  q=0.60 -R  58: breaks 226 (+37 -34, z=+0.36); good restarts kept 1177/1433 (82%)
+  q=0.70 -R  67: breaks 220 (+37 -40, z=-0.34); good restarts kept 1247/1643 (76%)
+  q=0.80 -R  79: breaks 211 (+39 -51, z=-1.26); good restarts kept 1272/1941 (66%)
+  q=0.90 -R  97: breaks 180 (+26 -69, z=-4.41); good restarts kept 1206/2380 (51%)
+  q=0.95: needs -R 109, recorded 100
+L=107 B=16 share=0.344: base breaks 326/600
+  q=0.20 -R  18: breaks 329 (+8 -5, z=+0.83); good restarts kept 1216/1251 (97%)
+  q=0.30 -R  20: breaks 335 (+18 -9, z=+1.73); good restarts kept 1326/1395 (95%)
+  q=0.40 -R  22: breaks 333 (+21 -14, z=+1.18); good restarts kept 1413/1526 (93%)
+  q=0.50 -R  24: breaks 332 (+25 -19, z=+0.90); good restarts kept 1490/1661 (90%)
+  q=0.60 -R  26: breaks 329 (+33 -30, z=+0.38); good restarts kept 1539/1796 (86%)
+  q=0.70 -R  30: breaks 325 (+36 -37, z=-0.12); good restarts kept 1671/2068 (81%)
+  q=0.80 -R  34: breaks 314 (+37 -49, z=-1.29); good restarts kept 1704/2332 (73%)
+  q=0.90 -R  39: breaks 286 (+31 -71, z=-3.96); good restarts kept 1654/2687 (62%)
+  q=0.95 -R  42: breaks 251 (+24 -99, z=-6.76); good restarts kept 1433/2896 (49%)
+L=107 B=32 share=0.344: base breaks 390/600
+  q=0.20 -R  37: breaks 394 (+8 -4, z=+1.15); good restarts kept 2482/2545 (98%)
+  q=0.30 -R  40: breaks 393 (+12 -9, z=+0.65); good restarts kept 2630/2756 (95%)
+  q=0.40 -R  43: breaks 389 (+16 -17, z=-0.17); good restarts kept 2754/2965 (93%)
+  q=0.50 -R  48: breaks 394 (+24 -20, z=+0.60); good restarts kept 2990/3310 (90%)
+  q=0.60 -R  53: breaks 389 (+27 -28, z=-0.13); good restarts kept 3146/3642 (86%)
+  q=0.70 -R  59: breaks 377 (+27 -40, z=-1.59); good restarts kept 3294/4046 (81%)
+  q=0.80 -R  67: breaks 359 (+22 -53, z=-3.58); good restarts kept 3336/4541 (73%)
+  q=0.90 -R  78: breaks 333 (+19 -76, z=-5.85); good restarts kept 3305/5317 (62%)
+  q=0.95 -R  85: breaks 293 (+14 -111, z=-8.68); good restarts kept 2934/5813 (50%)
+L=167 B=16 share=0.266: base breaks 526/600
+  q=0.20 -R  19: breaks 537 (+13 -2, z=+2.84); good restarts kept 3579/3637 (98%)
+  q=0.30 -R  21: breaks 541 (+18 -3, z=+3.27); good restarts kept 3916/4021 (97%)
+  q=0.40 -R  23: breaks 544 (+21 -3, z=+3.67); good restarts kept 4232/4408 (96%)
+  q=0.50 -R  25: breaks 543 (+24 -7, z=+3.05); good restarts kept 4498/4780 (94%)
+  q=0.60 -R  29: breaks 542 (+24 -8, z=+2.83); good restarts kept 5094/5528 (92%)
+  q=0.70 -R  33: breaks 537 (+25 -14, z=+1.76); good restarts kept 5558/6264 (89%)
+  q=0.80 -R  39: breaks 541 (+29 -14, z=+2.29); good restarts kept 6233/7418 (84%)
+  q=0.90 -R  47: breaks 523 (+25 -28, z=-0.41); good restarts kept 6713/8967 (75%)
+  q=0.95 -R  53: breaks 489 (+15 -52, z=-4.52); good restarts kept 6555/10082 (65%)
+L=167 B=32 share=0.266: base breaks 565/600
+  q=0.20 -R  38: breaks 570 (+6 -1, z=+1.89); good restarts kept 7110/7225 (98%)
+  q=0.30 -R  41: breaks 574 (+10 -1, z=+2.71); good restarts kept 7595/7797 (97%)
+  q=0.40 -R  45: breaks 571 (+10 -4, z=+1.60); good restarts kept 8232/8570 (96%)
+  q=0.50 -R  51: breaks 570 (+13 -8, z=+1.09); good restarts kept 9151/9697 (94%)
+  q=0.60 -R  57: breaks 571 (+13 -7, z=+1.34); good restarts kept 9948/10837 (92%)
+  q=0.70 -R  66: breaks 569 (+14 -10, z=+0.82); good restarts kept 11105/12552 (88%)
+  q=0.80 -R  78: breaks 561 (+13 -17, z=-0.73); good restarts kept 12391/14768 (84%)
+  q=0.90 -R  94: breaks 550 (+11 -26, z=-2.47); good restarts kept 13327/17837 (75%)
+  q=0.95: needs -R 106, recorded 100
+
+=== baseline k4f10 --gated-cap 200
+L=80 B=16 share=0.332: base breaks 161/600
+  q=0.20 -R  18: breaks 170 (+13 -4, z=+2.18); good restarts kept 413/424 (97%)
+  q=0.30 -R  20: breaks 175 (+20 -6, z=+2.75); good restarts kept 457/476 (96%)
+  q=0.40 -R  22: breaks 172 (+22 -11, z=+1.91); good restarts kept 475/512 (93%)
+  q=0.50 -R  24: breaks 174 (+26 -13, z=+2.08); good restarts kept 496/559 (89%)
+  q=0.60 -R  27: breaks 169 (+33 -25, z=+1.05); good restarts kept 531/645 (82%)
+  q=0.70 -R  30: breaks 169 (+32 -24, z=+1.07); good restarts kept 548/707 (78%)
+  q=0.80 -R  34: breaks 151 (+29 -39, z=-1.21); good restarts kept 529/798 (66%)
+  q=0.90 -R  40: breaks 131 (+24 -54, z=-3.40); good restarts kept 472/930 (51%)
+  q=0.95 -R  44: breaks 108 (+19 -72, z=-5.56); good restarts kept 378/1036 (36%)
+L=80 B=32 share=0.332: base breaks 217/600
+  q=0.20 -R  37: breaks 218 (+9 -8, z=+0.24); good restarts kept 836/856 (98%)
+  q=0.30 -R  40: breaks 224 (+17 -10, z=+1.35); good restarts kept 893/930 (96%)
+  q=0.40 -R  44: breaks 227 (+23 -13, z=+1.67); good restarts kept 954/1036 (92%)
+  q=0.50 -R  48: breaks 227 (+28 -18, z=+1.47); good restarts kept 997/1137 (88%)
+  q=0.60 -R  53: breaks 218 (+34 -33, z=+0.12); good restarts kept 1046/1264 (83%)
+  q=0.70 -R  60: breaks 211 (+31 -37, z=-0.73); good restarts kept 1110/1439 (77%)
+  q=0.80 -R  69: breaks 195 (+30 -52, z=-2.43); good restarts kept 1096/1640 (67%)
+  q=0.90 -R  80: breaks 171 (+24 -70, z=-4.74); good restarts kept 981/1903 (52%)
+  q=0.95 -R  88: breaks 141 (+16 -92, z=-7.31); good restarts kept 788/2079 (38%)
+L=107 B=16 share=0.367: base breaks 320/600
+  q=0.20 -R  18: breaks 324 (+9 -5, z=+1.07); good restarts kept 1191/1221 (98%)
+  q=0.30 -R  20: breaks 328 (+19 -11, z=+1.46); good restarts kept 1295/1358 (95%)
+  q=0.40 -R  21: breaks 323 (+20 -17, z=+0.49); good restarts kept 1327/1425 (93%)
+  q=0.50 -R  23: breaks 325 (+26 -21, z=+0.73); good restarts kept 1406/1554 (90%)
+  q=0.60 -R  26: breaks 327 (+35 -28, z=+0.88); good restarts kept 1517/1754 (86%)
+  q=0.70 -R  29: breaks 318 (+34 -36, z=-0.24); good restarts kept 1595/1951 (82%)
+  q=0.80 -R  32: breaks 301 (+33 -52, z=-2.06); good restarts kept 1579/2146 (74%)
+  q=0.90 -R  37: breaks 281 (+29 -68, z=-3.96); good restarts kept 1531/2478 (62%)
+  q=0.95 -R  40: breaks 245 (+22 -97, z=-6.88); good restarts kept 1344/2679 (50%)
+L=107 B=32 share=0.367: base breaks 384/600
+  q=0.20 -R  37: breaks 388 (+8 -4, z=+1.15); good restarts kept 2425/2478 (98%)
+  q=0.30 -R  40: breaks 384 (+11 -11, z=+0.00); good restarts kept 2563/2679 (96%)
+  q=0.40 -R  43: breaks 381 (+15 -18, z=-0.52); good restarts kept 2696/2887 (93%)
+  q=0.50 -R  47: breaks 383 (+21 -22, z=-0.15); good restarts kept 2878/3164 (91%)
+  q=0.60 -R  52: breaks 385 (+29 -28, z=+0.13); good restarts kept 3039/3481 (87%)
+  q=0.70 -R  57: breaks 372 (+27 -39, z=-1.48); good restarts kept 3116/3802 (82%)
+  q=0.80 -R  65: breaks 357 (+25 -52, z=-3.08); good restarts kept 3197/4319 (74%)
+  q=0.90 -R  74: breaks 328 (+19 -75, z=-5.78); good restarts kept 3084/4918 (63%)
+  q=0.95 -R  80: breaks 289 (+14 -109, z=-8.57); good restarts kept 2723/5332 (51%)
+L=167 B=16 share=0.303: base breaks 525/600
+  q=0.20 -R  19: breaks 537 (+13 -1, z=+3.21); good restarts kept 3547/3596 (99%)
+  q=0.30 -R  20: breaks 537 (+14 -2, z=+3.00); good restarts kept 3700/3792 (98%)
+  q=0.40 -R  22: breaks 540 (+18 -3, z=+3.27); good restarts kept 4013/4171 (96%)
+  q=0.50 -R  25: breaks 540 (+21 -6, z=+2.89); good restarts kept 4468/4729 (94%)
+  q=0.60 -R  28: breaks 537 (+21 -9, z=+2.19); good restarts kept 4893/5286 (93%)
+  q=0.70 -R  31: breaks 533 (+20 -12, z=+1.41); good restarts kept 5217/5862 (89%)
+  q=0.80 -R  36: breaks 530 (+22 -17, z=+0.80); good restarts kept 5747/6791 (85%)
+  q=0.90 -R  43: breaks 513 (+21 -33, z=-1.63); good restarts kept 6098/8099 (75%)
+  q=0.95 -R  47: breaks 486 (+15 -54, z=-4.70); good restarts kept 5815/8874 (66%)
+L=167 B=32 share=0.303: base breaks 561/600
+  q=0.20 -R  37: breaks 567 (+7 -1, z=+2.12); good restarts kept 6873/6973 (99%)
+  q=0.30 -R  40: breaks 569 (+9 -1, z=+2.53); good restarts kept 7349/7532 (98%)
+  q=0.40 -R  44: breaks 568 (+11 -4, z=+1.81); good restarts kept 7989/8303 (96%)
+  q=0.50 -R  49: breaks 568 (+15 -8, z=+1.46); good restarts kept 8739/9231 (95%)
+  q=0.60 -R  55: breaks 568 (+14 -7, z=+1.53); good restarts kept 9531/10339 (92%)
+  q=0.70 -R  62: breaks 564 (+14 -11, z=+0.60); good restarts kept 10371/11666 (89%)
+  q=0.80 -R  72: breaks 556 (+13 -18, z=-0.90); good restarts kept 11402/13535 (84%)
+  q=0.90 -R  86: breaks 544 (+12 -29, z=-2.65); good restarts kept 12148/16171 (75%)
+  q=0.95 -R  95: breaks 516 (+7 -52, z=-5.86); good restarts kept 11706/17857 (66%)

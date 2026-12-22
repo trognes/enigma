@@ -1,0 +1,5 @@
+seconds per restart over 676 wrong keys, -R 5 minus -R 1, min of 2 reps, 6 fixtures
+
+L=80: k4 80 us, k4f10 313 us, k4f10 gated 242 us; share 0.257 plain, 0.332 gated
+L=107: k4 93 us, k4f10 271 us, k4f10 gated 254 us; share 0.344 plain, 0.367 gated
+L=167: k4 93 us, k4f10 351 us, k4f10 gated 308 us; share 0.266 plain, 0.303 gated

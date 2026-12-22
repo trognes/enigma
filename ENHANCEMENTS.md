@@ -3579,6 +3579,36 @@ the plain build of the same compiler:
   runs spread 0.52–1.32 s; at 9 reps the control read +15% on `search`,
   and only at 30 did it settle to ±2.4%.
 
+**26. Cutting hopeless restarts between `k4` and `f10` — SCREENED,
+in-sample positive, NOT confirmed.** After a restart's cheap `k4` stage,
+skip its `f10` stage when the stage-0 score falls below a gate set from
+WRONG keys on the same ciphertext — `--gated-cap`'s calibration applied at
+the stage boundary. This differs from 2b's successive halving, which ranked
+one trial's restarts against each other and found ~5%: a sweep's restarts
+are nearly all on wrong keys, and a gate at their 30th percentile drops
+only 3–5% of the restarts that reach the truth. Zero-code screen
+(`eval/stage_cut_screen.py`, `eval/results-stage-cut.txt`, seed 149): 600
+trials per length, 100 restarts each, rotor key given, 10-pair board
+hidden. On wrong keys `k4` is 26–37% of a restart
+(`eval/results-stage-cut-cost.txt`), so cutting 30% of them buys ~20
+restarts for the price of 16. At a budget of 16, breaks with the cut at
+the 30th percentile, against `-S k4f10 -K --gated-cap 200`:
+
+| L | base | cut | z |
+|---:|---:|---:|---:|
+| 80 | 161 | 175 | +2.75 |
+| 107 | 320 | 328 | +1.46 |
+| 167 | 525 | 537 | +3.00 |
+
+Pooled +53 / −19, z ≈ +4.0; about the same against the plain climb. Gates
+from the 20th to the 50th percentile all read positive, and from the 80th
+up they lose (too many good restarts cut). At a budget of 32 the gain
+shrinks, and L = 107 reads 0.0. **The percentile was chosen on the same
+trials that score it**, and "break" is a converged restart at ≥ 50%
+before `--polish`, so this is a screen. Next: replicate on a fresh seed
+with the gate fixed at the 30th percentile in advance, then build it and
+A/B at matched wall time as `--gated-cap` was.
+
 ## Maintainability and packaging
 
 All 🟢, none urgent. → `archived/IMPROVEMENTS.md` §2.
