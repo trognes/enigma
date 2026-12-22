@@ -3517,6 +3517,68 @@ at L = 107) — consistent with `-K`'s measured 4–16% wall-time saving.
     cap on this third seed at every length: +34 / +77 / +53 breaks of
     3000, z = +3.08 / +5.76 / +5.38.
 
+**25. Link-time and profile-guided optimisation — MEASURED DOWN for the
+climb; PGO speeds the g++ rotor scan by ~10% and nothing else.** Since the
+split into modules under `src/`, the climb calls `score_iter()` across a
+file boundary, and the Makefile builds with plain `-O3` — no LTO, no PGO —
+so both were untried. Four builds per compiler (plain, `-flto`, PGO, both)
+were timed against a byte-identical copy of the plain build as the noise
+control, on the `tests/bench.sh` quick tiers plus the recommended recipe
+(`-c -S k4f10 -K --polish -f`, `-R 2`). The PGO training run uses German
+prose and different keys, so the profile is not fitted to the benchmark
+inputs. All variants print byte-identical output. Tooling:
+`eval/lto_pgo_build.sh` and `eval/lto_pgo_ab.py`; numbers in
+`eval/results-lto-pgo.txt`. Min of 30 interleaved reps on an x86-64 Xeon,
+two independent runs per compiler; each cell is run 1 / run 2, in % against
+the plain build of the same compiler:
+
+| tier | g++ LTO | g++ PGO | g++ both |
+|---|---:|---:|---:|
+| control | max ±2.4 / ±2.1 | | |
+| search | −0.7 / −0.6 | **−11.1 / −10.4** | **−11.5 / −9.7** |
+| icscan | −1.3 / −1.8 | **−12.9 / −10.2** | **−10.6 / −13.4** |
+| hillclimb | +2.3 / +0.7 | +1.2 / −1.6 | +1.0 / −0.1 |
+| fused | −0.9 / −0.6 | +3.6 / −0.5 | −1.9 / −2.4 |
+| crib | −1.9 / −0.1 | −3.7 / −1.0 | −2.2 / −0.5 |
+| recipe | +2.6 / +1.6 | −0.0 / −3.4 | +1.2 / +1.6 |
+
+| tier | clang LTO | clang PGO | clang both |
+|---|---:|---:|---:|
+| control | max ±1.4 / ±1.3 | | |
+| search | −3.7 / −0.0 | −3.0 / +0.9 | −1.6 / +0.4 |
+| icscan | −1.9 / −3.0 | −0.9 / −0.3 | −1.7 / −2.6 |
+| hillclimb | −3.5 / +0.5 | −5.1 / +1.1 | −1.9 / +3.8 |
+| fused | −0.3 / −0.7 | −2.0 / −1.3 | −2.4 / −3.0 |
+| crib | −1.4 / +2.5 | −1.4 / +1.3 | −2.2 / −7.0 |
+| recipe | −0.6 / −2.7 | +0.2 / −4.2 | −3.2 / −5.5 |
+
+- **LTO does nothing on either compiler.** The cross-module call is once
+  per probe, not per character, and a probe is a whole-message decode, so
+  there is no call overhead worth inlining away.
+- **The climb does not move under g++, and on clang nothing replicates
+  but one borderline cell.** `hillclimb`, `fused` and the recipe stay
+  inside the control under every g++ flag. Clang's cells mostly flip sign
+  between runs; the exception is LTO+PGO on the recipe, −3.2 / −5.5, about
+  the size of the climb tier's known ±4.5% noise floor (`CLAUDE.md`,
+  "Build & run"), so unresolved rather than a finding. The climb is where
+  every recommended command line spends its time, and it is
+  gather-latency-bound (`CLAUDE.md`, "Performance notes"), which neither
+  code layout nor inlining changes.
+- **g++ PGO buys ~10% on the plain rotor scan (`search`, `icscan`) and
+  replicates.** But clang's plain build already runs those tiers 8–12%
+  faster than g++'s (`search` 0.426–0.439 s against 0.474–0.485 s; separate
+  runs, not interleaved), and clang PGO adds nothing, so the gain is g++
+  catching up to clang's default code, not a new speed. It helps only runs
+  without `-c`.
+- **Not shipped.** A PGO build needs a training run inside `make`, a
+  workload to keep current, and a profile that goes stale as the code
+  changes — for a gain confined to scan-only runs under one compiler. If
+  the g++ scan gap matters, the cheaper route is to find which loop g++
+  lays out worse and fix it in the source.
+- **Measure with many reps here.** On this shared box one binary's single
+  runs spread 0.52–1.32 s; at 9 reps the control read +15% on `search`,
+  and only at 30 did it settle to ±2.4%.
+
 ## Maintainability and packaging
 
 All 🟢, none urgent. → `archived/IMPROVEMENTS.md` §2.

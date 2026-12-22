@@ -1,0 +1,55 @@
+LTO / PGO A/B -- ENHANCEMENTS.md item 25
+
+Host: Intel Xeon @ 2.30GHz, 4 cores, 1 thread/core (shared cloud box).
+Compilers: g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0; Ubuntu clang version 18.1.3 (1ubuntu1).
+Source: dev at 1d82941.
+
+Run 1 of each compiler was taken with the same build commands typed by
+hand, run 2 with the committed scripts:
+
+  sh eval/lto_pgo_build.sh OUT g++|clang++
+  python3 eval/lto_pgo_ab.py OUT 30
+
+Min wall time of 30 interleaved reps per tier; % against plain.
+plain2 is a copy of plain, i.e. the noise control.
+
+=== gcc, run 1
+tier             plain      plain2         lto         pgo      ltopgo
+search            0.485s         -2.0%         -0.7%        -11.1%        -11.5%
+icscan            0.420s         +1.8%         -1.3%        -12.9%        -10.6%
+hillclimb         0.219s         -0.1%         +2.3%         +1.2%         +1.0%
+fused             0.380s         -0.3%         -0.9%         +3.6%         -1.9%
+crib              0.385s         -0.2%         -1.9%         -3.7%         -2.2%
+recipe            0.387s         +2.4%         +2.6%         -0.0%         +1.2%
+
+=== gcc, run 2
+outputs identical across variants: True
+min of 30 reps, % against plain
+tier            plain   plain2      lto      pgo   ltopgo
+search         0.474s    +2.1%    -0.6%   -10.4%    -9.7%
+icscan         0.423s    +0.6%    -1.8%   -10.2%   -13.4%
+hillclimb      0.220s    +0.3%    +0.7%    -1.6%    -0.1%
+fused          0.382s    +1.3%    -0.6%    -0.5%    -2.4%
+crib           0.381s    +0.8%    -0.1%    -1.0%    -0.5%
+recipe         0.388s    -0.5%    +1.6%    -3.4%    +1.6%
+
+=== clang, run 1
+tier             plain      plain2         lto         pgo      ltopgo
+search            0.439s         +0.6%         -3.7%         -3.0%         -1.6%
+icscan            0.369s         +0.2%         -1.9%         -0.9%         -1.7%
+hillclimb         0.218s         -0.3%         -3.5%         -5.1%         -1.9%
+fused             0.312s         -0.4%         -0.3%         -2.0%         -2.4%
+crib              0.325s         -1.4%         -1.4%         -1.4%         -2.2%
+recipe            0.369s         +0.4%         -0.6%         +0.2%         -3.2%
+
+=== clang, run 2
+outputs identical across variants: True
+min of 30 reps, % against plain
+tier            plain   plain2      lto      pgo   ltopgo
+search         0.426s    +0.9%    -0.0%    +0.9%    +0.4%
+icscan         0.370s    -0.4%    -3.0%    -0.3%    -2.6%
+hillclimb      0.208s    +0.2%    +0.5%    +1.1%    +3.8%
+fused          0.315s    -0.6%    -0.7%    -1.3%    -3.0%
+crib           0.315s    +0.9%    +2.5%    +1.3%    -7.0%
+recipe         0.377s    -1.3%    -2.7%    -4.2%    -5.5%
+
