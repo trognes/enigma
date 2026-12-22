@@ -169,15 +169,58 @@ static double tune_phase(machine & m, uint64_t * rng, double score)
    Only run_stages<false> is reproduced. The EX=true path belongs to --crib,
    --exhaust and the self-crib seeder, all of which install their own starting
    board and are refused by --seed-dedup for exactly that reason. */
-static double staged_with_dedup(machine & m, size_t key_index, bool & skipped)
+/* --stage-cut: the gate on the first stage's score, below which a restart
+   ends there (-HUGE_VAL = off, so nothing is below it), and the counts the
+   final report reads. Set once by calibrate_stage_gate() before the workers
+   start; read-only after. */
+static double g_stage_gate = -HUGE_VAL;
+static std::atomic<uint64_t> g_stage_cut_n{0};
+static std::atomic<uint64_t> g_stage_cut_seen{0};
+
+uint64_t stage_cut_skipped()
+{
+  return g_stage_cut_n.load(std::memory_order_relaxed);
+}
+
+uint64_t stage_cut_seen()
+{
+  return g_stage_cut_seen.load(std::memory_order_relaxed);
+}
+
+/* Restart 0 of every key is exempt, so a run always keeps a candidate per
+   key: a one-key run (the rotor key given) whose every restart fell below
+   the gate would otherwise end with nothing to report. It is also the
+   restart --confidence's null samples, so the null stays a null of full
+   climbs -- what a surviving restart produces. */
+static bool stage_cut_on(int restart)
+{
+  return (restart > 0) && (g_stage_gate > -HUGE_VAL);
+}
+
+/* --seed-dedup and --stage-cut both act on the board after stage 0, so they
+   share this path. The cut is tested first: it is cheaper, and a seed it
+   cuts would be cut again identically, so it need not reach the filter. */
+static double staged_with_dedup(machine & m, size_t key_index, int restart,
+                                bool & skipped)
 {
   m.scoring = opt_stages[0].model;
   double s = hillclimb<false>(m, opt_stages[0].cap);
 
+  if (stage_cut_on(restart))
+    {
+      g_stage_cut_seen.fetch_add(1, std::memory_order_relaxed);
+      if (s < g_stage_gate)
+        {
+          g_stage_cut_n.fetch_add(1, std::memory_order_relaxed);
+          skipped = true;
+          return unit_no_score;
+        }
+    }
+
   /* The seed. Everything downstream of it is a deterministic function of this
      board, so if it has been climbed for this key the result would be
      byte-identical and the target climb is pure waste. */
-  if (seed_dedup_seen(key_index, m.steckerbrett))
+  if (seed_dedup_on() && seed_dedup_seen(key_index, m.steckerbrett))
     {
       skipped = true;
       return unit_no_score;
@@ -220,10 +263,10 @@ static double hillclimb_one(machine & m, size_t key_index, int restart)
 {
   uint64_t rng = seed_board(m, key_index, restart);
   double score;
-  if (seed_dedup_on())
+  if (seed_dedup_on() || stage_cut_on(restart))
     {
       bool skipped = false;
-      score = staged_with_dedup(m, key_index, skipped);
+      score = staged_with_dedup(m, key_index, restart, skipped);
       /* A skipped item produced no candidate at all, so it returns the same
          sentinel a rejected crib key does and must reach none of the
          per-climb reporting below: dump_all would print a row scoring
@@ -387,6 +430,90 @@ static void calibrate_cap_gate(machine & m,
   fprintf(stderr, "Gated cap: %d failed probes end a sweep scoring below "
           "%.4f, the %g%% point\n            of %zu sampled wrong-key "
           "climbs\n", g_gated_cap, g_cap_gate, q * 100.0, xs.size());
+}
+/* --stage-cut: set the gate from sampled wrong-key first stages, once.
+
+   The same sampling calibrate_cap_gate() uses, for the same reason: the
+   resolved key space can be the true key alone, so the samples are drawn
+   from the resolved wheel orders at uniform rings and starts. Each sample is
+   the first --score stage only, from its own kicked board -- what a restart
+   has done when the cut is decided -- and the gate is the --stage-cut P-th
+   percentile of those scores. A first stage is a capped low-order climb, so
+   ~0.1 ms; the default 512 samples cost ~50 ms. Single-threaded and seeded
+   from opt_seed, so -T-independent.
+
+   $ENIGMA_STAGE_GATE pins the gate; $ENIGMA_STAGE_SAMPLES moves the sample
+   count. Measurement switches, empty meaning unset. */
+static void calibrate_stage_gate(machine & m,
+                                 const std::vector<wheel_task> & tasks,
+                                 subst_table all)
+{
+  static bool done = false;
+  if (done || (opt_stage_cut <= 0) || ! opt_hillclimb)
+    return;
+  done = true;
+
+  const char * v = getenv("ENIGMA_STAGE_GATE");
+  if ((v != nullptr) && (*v != 0))
+    {
+      g_stage_gate = parse_opt_double(v, "$ENIGMA_STAGE_GATE");
+      fprintf(stderr, "Stage cut: a key's later restarts end after the first "
+              "stage when it\n            scores below %.4f (pinned by "
+              "$ENIGMA_STAGE_GATE)\n", g_stage_gate);
+      return;
+    }
+  int want = 512;
+  v = getenv("ENIGMA_STAGE_SAMPLES");
+  if ((v != nullptr) && (*v != 0))
+    want = parse_opt_int(v, "$ENIGMA_STAGE_SAMPLES");
+  if (want < 16)
+    fatal("$ENIGMA_STAGE_SAMPLES must be at least 16");
+
+  const bool save_report = m.report;
+  const uint64_t save_scored = m.plugboards_scored;
+  m.report = false;              /* the calibration must not echo progress */
+
+  /* A different stream from the cap gate's, so the two calibrations do not
+     draw the same keys when both are on. */
+  uint64_t rng = 0x9e3779b97f4a7c15ULL ^ static_cast<uint64_t>(opt_seed);
+  std::vector<double> xs;
+  xs.reserve(static_cast<size_t>(want));
+  for (int i = 0; i < want; i++)
+    {
+      rng = rng * 6364136223846793005ULL + 1442695040888963407ULL;
+      const size_t wo = static_cast<size_t>((rng >> 11) % tasks.size());
+      const wheel_task & t = tasks[wo];
+      m.subst_array = all + wo * asize;
+      init_walzen(m, t.u, t.w[0], t.w[1], t.w[2]);
+      m.greek = t.greek;
+      m.greek_offset = t.greek_off;
+      int rg[6];
+      for (int k = 0; k < 6; k++)
+        {
+          rng = rng * 6364136223846793005ULL + 1442695040888963407ULL;
+          rg[k] = static_cast<int>((rng >> 33) % asize);
+        }
+      init_ring_grund(m, rg[0], rg[1], rg[2], rg[3], rg[4], rg[5]);
+      init_steckerbrett(m, opt_steckerbrett);
+      setup_mapping(m, true);
+      init_ring_grund(m, rg[0], rg[1], rg[2], rg[3], rg[4], rg[5]);
+      seed_board(m, static_cast<size_t>(i), 1);
+      m.scoring = opt_stages[0].model;
+      xs.push_back(hillclimb<false>(m, opt_stages[0].cap));
+    }
+  m.scoring = opt_scoring;
+  m.report = save_report;
+  m.plugboards_scored = save_scored;   /* keep the diagnostic comparable */
+
+  std::sort(xs.begin(), xs.end());
+  const double q = opt_stage_cut / 100.0;
+  g_stage_gate = xs[static_cast<size_t>(q * static_cast<double>(xs.size() - 1))];
+  /* No line may begin with a signed number: margin extractors grep stderr
+     for one, so the gate is kept mid-line. */
+  fprintf(stderr, "Stage cut: a key's later restarts end after the first "
+          "stage when it\n            scores below %.4f, the %d%% point of "
+          "%zu sampled wrong-key\n            first stages\n", g_stage_gate,
+          opt_stage_cut, xs.size());
 }
 /* Run all the climbs for one key sequentially, keeping the best (used where the search
    parallelises over keys rather than restarts -- the -F tier-2 climb). --restarts 0 is a
@@ -1244,6 +1371,7 @@ double bruteforce(char * result, bool allow_empty)
      the same gate the sweep does -- and before any null exists, so the
      doubling report (which needs one) cannot fire on a calibration climb. */
   calibrate_cap_gate(*machines[0], tasks, all);
+  calibrate_stage_gate(*machines[0], tasks, all);
   if (opt_confidence > 0)
     calibrate_null(*machines[0], scored_keys, tasks, range, rc, gc, all,
                    rsize * gsize, gsize,

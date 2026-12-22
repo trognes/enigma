@@ -89,6 +89,11 @@ double hillclimb_restarts(machine & m, size_t key_index);
    drawn from the same distribution the search reports from. */
 double climb_unit(machine & m, size_t key_index, int restart);
 
+/* --stage-cut: restarts ended after their first stage, and restarts the cut
+   was tested on (every restart but each key's first). For the final report. */
+uint64_t stage_cut_skipped();
+uint64_t stage_cut_seen();
+
 /* Sweep the resolved key space and write the winning plaintext to `result`.
    Returns its score. */
 double bruteforce(char * result, bool allow_empty);

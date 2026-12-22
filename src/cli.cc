@@ -303,6 +303,20 @@ fprintf(out, "  %-24s %s\n", "--crib-rerank F",
           "sweeps on telegraphic traffic; not for a known-key");
   fprintf(out, "  %-24s %s\n", "",
           "plugboard run (needs -c and -K or -J) [0 = off]");
+  fprintf(out, "  %-24s %s\n", "--stage-cut P",
+          "End a restart after its first --score stage when");
+  fprintf(out, "  %-24s %s\n", "",
+          "that stage scores below the P-th percentile of");
+  fprintf(out, "  %-24s %s\n", "",
+          "sampled wrong-key first stages. A key's first");
+  fprintf(out, "  %-24s %s\n", "",
+          "restart is never cut. Needs -c, -R 2+ and a");
+  fprintf(out, "  %-24s %s\n", "",
+          "staged -S (e.g. k4f10). Recommended at 30 with");
+  fprintf(out, "  %-24s %s\n", "",
+          "--gated-cap 200 for rotor-key sweeps on telegraphic");
+  fprintf(out, "  %-24s %s\n", "",
+          "traffic; not for a known-key run [0 = off]");
   fprintf(out, "  %-24s %s\n", "--full-text",
           "Print the whole decrypted message with each");
   fprintf(out, "  %-24s %s\n", "", "progress line, not just the first 19 letters [off]");
@@ -526,6 +540,10 @@ void show_settings()
   if (opt_hillclimb && (opt_gated_cap > 0))
     fprintf(stderr, "            gated cap: %d failed probes, below a "
             "sampled gate\n", opt_gated_cap);
+  if (opt_hillclimb && (opt_stage_cut > 0))
+    fprintf(stderr, "            stage cut: a restart ends after its first "
+            "stage below the %d%% point\n            of sampled wrong-key "
+            "first stages\n", opt_stage_cut);
   if (opt_hillclimb && opt_capmerge)
     fprintf(stderr, "            cap as strict descent target (merge/remove only at cap)\n");
   if (opt_hillclimb && opt_no_repair)

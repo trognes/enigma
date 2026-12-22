@@ -3579,6 +3579,65 @@ the plain build of the same compiler:
   runs spread 0.52–1.32 s; at 9 reps the control read +15% on `search`,
   and only at 30 did it settle to ±2.4%.
 
+**26. Cutting hopeless restarts between `k4` and `f10` — BUILT as `--stage-cut
+P` and CONFIRMED end to end; recommended at 30 beside `--gated-cap 200` for
+telegraphic rotor-key sweeps.** After a restart's cheap `k4` stage, skip its
+`f10` stage when the stage-0 score falls below a gate set from WRONG keys on the
+same ciphertext — `--gated-cap`'s calibration applied at the stage boundary.
+This differs from 2b's successive halving, which ranked one trial's restarts
+against each other and found ~5%: a sweep's restarts are nearly all on wrong
+keys, and a gate at their 30th percentile drops only 3–5% of the restarts that
+reach the truth. Zero-code screen (`eval/stage_cut_screen.py`,
+`eval/results-stage-cut.txt`, seed 149): 600 trials per length, 100 restarts
+each, rotor key given, 10-pair board hidden. On wrong keys `k4` is 26–37% of a
+restart (`eval/results-stage-cut-cost.txt`), so cutting 30% of them buys ~20
+restarts for the price of 16. At a budget of 16, breaks with the cut at the 30th
+percentile, against `-S k4f10 -K --gated-cap 200`:
+
+| L | base | cut | z |
+|---:|---:|---:|---:|
+| 80 | 161 | 175 | +2.75 |
+| 107 | 320 | 328 | +1.46 |
+| 167 | 525 | 537 | +3.00 |
+
+Pooled +53 / −19, z ≈ +4.0; about the same against the plain climb. Gates
+from the 20th to the 50th percentile all read positive, and from the 80th
+up they lose (too many good restarts cut). At a budget of 32 the gain
+shrinks, and L = 107 reads 0.0. The percentile was chosen on the same
+trials that score it, so it was then **replicated with everything fixed in
+advance** (`eval/results-stage-cut-rep.txt`, seed 151, same design, the
+screen's cost shares): +15 / −5, +21 / −10, +14 / −3 at L = 80 / 107 /
+167, pooled **+50 / −18, z = +3.88**, against the screen's +53 / −19. All
+twelve cells are positive (both baselines, budgets 16 and 32). Still a
+simulation — "break" is a converged restart at ≥ 50% before `--polish`,
+the cost share is a separate noisy timing, and the gate comes from one
+wrong wheel order rather than the sweep's — so the next step is to build
+it, calibrate the gate per run as `--gated-cap` does, and A/B end to end
+at matched wall time.
+
+**Built and confirmed.** `--stage-cut P` calibrates its gate per run from
+512 wrong-key first stages and never cuts a key's first restart, so a run
+always keeps a candidate. On wrong keys a restart costs 0.84 / 0.73 / 0.83
+of a `--gated-cap 200` one at L = 80 / 107 / 167
+(`eval/results-stage-cut-wrongkey.txt`; L = 107 timed twice, 0.716 and
+0.743). End to end, seed 163, 3000 paired trials per length, rotor key
+given, the real binary with `--polish`, against `--gated-cap 200 -R 16`
+at the matched `-R` (`eval/results-stage-cut-ab.txt`):
+
+| L | `--gated-cap` | with the cut | `-R` | +/− | z |
+|---:|---:|---:|---:|---:|---:|
+| 80 | 792 | 820 | 19 | +63 / −35 | +2.83 |
+| 107 | 1521 | 1605 | 21 | +130 / −46 | +6.33 |
+| 167 | 2710 | 2725 | 19 | +38 / −23 | +1.92 |
+
+Pooled **+231 / −104, z = +6.94**: +0.9 / +2.8 / +0.5pp of break50.
+L = 107 was first run at `-R 22` off the lower timing (1622, z = +7.35)
+and re-run at the conservative 21; the baseline arms reproduced exactly.
+**One end-to-end seed**, with the two simulation seeds behind it; the
+percentile 30 comes from the screen and was not tuned end to end. Not for a
+known-key plugboard run, where the saving it buys is mostly absent (the
+same reason as `--gated-cap`); unmeasured on `-l hgnord` and on prose.
+
 ## Maintainability and packaging
 
 All 🟢, none urgent. → `archived/IMPROVEMENTS.md` §2.

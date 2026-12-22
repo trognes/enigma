@@ -632,7 +632,9 @@ are read from a **data directory** (filenames built as
 > restarts, so it is negligible at a high `-R`), and **`--gated-cap 200` in a
 > rotor-key sweep on telegraphic traffic** (~+1pp of break50 at matched
 > compute on three seeds; not for a known-key plugboard run, and unmeasured on
-> `hgnord` and on prose — see its entry). Several opt-in flags are **not
+> `hgnord` and on prose — see its entry), and **`--stage-cut 30` beside it**
+> (+0.5–2.8pp more on one end-to-end seed, same scope). Several opt-in flags
+> are **not
 > recommended** — they are dominated, ablation/measurement tools, or only
 > conditionally useful, and have not been proven to strictly dominate on the
 > plain short-message sweep: `-F`, `--no-repair`, `--cascade` (superseded by
@@ -685,8 +687,8 @@ are read from a **data directory** (filenames built as
 > length** (+5.0pp over `i4f10` at L=167, pooled over five seeds, and never
 > behind at any length measured; see the `-S k` entry). `i4f10` is the
 > runner-up there and still beats `m4f10` at L≥107. **In a rotor-key sweep
-> on telegraphic traffic add `--gated-cap 200`**, which makes wrong-key
-> restarts cheaper and spends the saving on more of them.
+> on telegraphic traffic add `--gated-cap 200 --stage-cut 30`**, which make
+> wrong-key restarts cheaper and spend the saving on more of them.
 
 - `-u X` reflector A/B/C or `.` wildcard (`N` forced by `-n`)
 - `-w XYZ` wheels (digits, or `.` per position to brute-force)
@@ -936,6 +938,49 @@ are read from a **data directory** (filenames built as
     learned). Says so, and does nothing, when the target stage is IC, mono or
     mono+IC, whose O(26) probes are never capped. `-T`-deterministic; off is
     byte-identical.
+- `--stage-cut P` **end a restart after its first `--score` stage when that
+  stage scores below the `P`-th percentile of the same stage on sampled wrong
+  keys** (needs `-c`, `-R 2` or more and a staged `-S`; `0` = off, the
+  default). **Recommended at 30 beside `--gated-cap 200` for rotor-key
+  sweeps on telegraphic traffic**; not for a known-key plugboard run, and
+  unmeasured on `hgnord` and on prose. Under `-S k4f10` the cheap `k4`
+  pre-pass is ~0.3 of a wrong-key restart and `f10` the rest, so a restart
+  whose pre-pass already scores like a wrong key's need not pay for the
+  climb. `ENHANCEMENTS.md` item 26.
+  - **The gate is the difference from `ENHANCEMENTS.md` 2b's successive
+    halving**, which ranked one trial's restarts against each other and was
+    worth ~5%. Calibrated on WRONG keys instead, a gate at their 30th
+    percentile drops only 3–5% of the true key's restarts that reach the
+    truth, because even a failing true-key pre-pass tends to outscore wrong
+    keys.
+  - **Calibrated per run** by `calibrate_stage_gate()` in `search.cc`: 512
+    first stages on wrong keys drawn from the resolved wheel orders at
+    uniform rings and starts (the `--gated-cap` sampler, on its own RNG
+    stream), the `P`-th percentile taken. Single-threaded from `opt_seed`,
+    ~50 ms. `$ENIGMA_STAGE_GATE` pins it, `$ENIGMA_STAGE_SAMPLES` moves the
+    sample count.
+  - **A key's first restart is never cut.** A one-key run whose every restart
+    fell below the gate would otherwise end with no candidate, and restart 0
+    is what `--confidence` samples, so its null stays a null of full climbs.
+    Hence `-R 2` is the minimum, and the matched restart count for an A/B is
+    `1 + (R − 1) / ratio`, not `R / ratio`.
+  - **Measured**: simulated on two seeds from per-restart records (screen and
+    a pre-registered replication, `eval/results-stage-cut*.txt`), then end to
+    end on seed 163, 3000 paired trials per length, against `--gated-cap 200
+    -R 16` at the wrong-key-cost-matched `-R` 19 / 21 / 19: break50 820 vs
+    792, 1605 vs 1521, 2725 vs 2710 at L = 80 / 107 / 167, **z = +2.83 /
+    +6.33 / +1.92**, pooled z = +6.94 (`eval/results-stage-cut-ab.txt`). The
+    percentile was chosen in the screen and not tuned end to end.
+  - **L = 107's cost ratio is genuinely lower** (0.72 and 0.74 on two
+    timings, against 0.84 / 0.83), so its matched `-R` is higher; it was first
+    run at 22 off the lower timing and re-run at the conservative 21, with
+    the baseline arms reproducing exactly.
+  - Shares the stage-0 path with `--seed-dedup` and composes with it (the
+    cut is tested first; a cut seed never reaches the filter, so the dedup
+    skip rate is over surviving seeds). The run reports `Stage cut: ended N
+    restarts after the first stage, of M tested`. Refused with `-A`, `--int`,
+    `-F`, `--exhaust`, `--tune-phase`, `--crib`/`--crib-list` and
+    `--self-crib-seeds`. Off is byte-identical; `-T`-deterministic.
 - `-s AB...` fixed plugboard pairs — **held fixed during `-c`/`-A`**: the
   climb/SA never remove or rewire them (their letters are marked in
   `plug_fixed[]`, set once from `opt_steckerbrett` before the threaded search,

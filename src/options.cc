@@ -388,6 +388,12 @@ double opt_biased_random;
    sampled wrong-key climbs (0 = off). See g_gated_cap in plugboard.cc. */
 int opt_gated_cap;
 
+/* --stage-cut P: end a restart after its first --score stage when that stage
+   scores below the P-th percentile of sampled wrong-key first stages
+   (0 = off). Every key's first restart is never cut. See calibrate_stage_gate
+   in search.cc. */
+int opt_stage_cut;
+
 bool opt_random_set;             /* was --random passed explicitly? (errors without -c) */
 int opt_exhaust;    /* --exhaust E: partial plugboard exhaustion -- force E extra plug
                               pairs among the free letters (on top of any -s pairs), trying

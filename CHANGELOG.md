@@ -37,6 +37,18 @@ existing command lines can behave differently or stop working.
   at every length (z = +2.84 / +4.50 / +3.68). `ENHANCEMENTS.md` item 24.
   Off by default.
 
+- **`--stage-cut P`: skip the expensive stage for restarts that already
+  look wrong.** After a restart's first `--score` stage, the rest is skipped
+  when that stage scores below the `P`-th percentile of the same stage on
+  512 sampled wrong keys; a key's first restart is never cut. Under
+  `-S k4f10` the cheap pre-pass thereby decides which restarts get the
+  expensive `f10` climb. Beside `--gated-cap 200` at `P = 30`, a restart
+  costs 0.73–0.84 of one without it on wrong keys, and at the restart count
+  that buys it breaks +0.9 / +2.8 / +0.5pp more messages at 80 / 107 / 167
+  letters (z = +2.83 / +6.33 / +1.92, 3000 paired trials each, rotor key
+  given). Recommended at 30 for rotor-key sweeps on telegraphic traffic.
+  `ENHANCEMENTS.md` item 26. Off by default.
+
 ### Changed
 
 - **`--gated-cap 200` is recommended for rotor-key sweeps on telegraphic

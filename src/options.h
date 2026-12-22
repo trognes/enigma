@@ -60,6 +60,7 @@ extern int opt_restarts;
 extern int opt_perturb;
 extern double opt_biased_random;
 extern int opt_gated_cap;
+extern int opt_stage_cut;
 extern bool opt_random_set;
 extern int opt_exhaust;
 extern int opt_anneal;

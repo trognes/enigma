@@ -3449,6 +3449,79 @@ check "--gated-cap says so when the target stage cannot be capped" \
        -l english -u B -w 231 -r AAA -g QMW -R 4 --gated-cap 200 2>&1 \
        >/dev/null | grep -c 'does nothing here')" "1"
 
+echo "== Stage-boundary restart cut: --stage-cut =="
+
+# End a restart after its first --score stage when that stage scores below
+# the P-th percentile of sampled wrong-key first stages.  Screened and
+# replicated in simulation (eval/results-stage-cut*.txt, ENHANCEMENTS.md 26).
+sc_err=$(br_bad -c -K -S k4q10 -l english -R 4 --stage-cut 100)
+check "--stage-cut rejects an out-of-range percentile" \
+  "$(printf '%s' "$sc_err" | grep -c 'Illegal --stage-cut')" "1"
+sc_err=$(br_bad -K -S k4q10 -l english -R 4 --stage-cut 30)
+check "--stage-cut needs -c" \
+  "$(printf '%s' "$sc_err" | grep -c 'stage-cut needs -c')" "1"
+sc_err=$(br_bad -c -K -S k4q10 -l english -R 1 --stage-cut 30)
+check "--stage-cut needs -R 2 or more" \
+  "$(printf '%s' "$sc_err" | grep -c 'stage-cut needs -R 2')" "1"
+sc_err=$(br_bad -c -K -q -l english -R 4 --stage-cut 30)
+check "--stage-cut needs a staged schedule" \
+  "$(printf '%s' "$sc_err" | grep -c 'stage-cut needs a staged')" "1"
+sc_err=$(br_bad -c -K -S k4q10 -l english -R 4 --int --stage-cut 30)
+check "--stage-cut rejects --int" \
+  "$(printf '%s' "$sc_err" | grep -c 'not supported with --int')" "1"
+sc_err=$(br_bad -c -K -S k4q10 -l english -R 4 --crib AAAA --stage-cut 30)
+check "--stage-cut rejects --crib" \
+  "$(printf '%s' "$sc_err" | grep -c 'not supported with --crib')" "1"
+
+# One key and -R 4, so three restarts are tested: the first is exempt.
+# The first argument is one environment assignment ("X=" when there is none).
+# shellcheck disable=SC2069  # deliberate: keep stderr, discard stdout
+sc_run() { _sce=$1; shift
+           printf '%s' "$br_ct" | env ENIGMA_SEED=0 "$_sce" "$ENIGMA" -c -K \
+             -S k4q10 -l english -u B -w 231 -r AAA -g QMW -R 4 "$@" \
+             2>&1 >/dev/null; }
+sc_scored() { sc_run "$@" | sed -n 's/.*scored \([0-9]*\) plugboards.*/\1/p'; }
+
+sc_out=$(sc_run X= --stage-cut 30)
+check "--stage-cut is echoed in the settings" \
+  "$(printf '%s' "$sc_out" | grep -c 'stage cut: a restart ends after')" "1"
+check "--stage-cut reports the calibrated gate" \
+  "$(printf '%s' "$sc_out" | grep -c '^Stage cut: a key.s later restarts')" "1"
+check "--stage-cut's echo has no line that starts with a signed number" \
+  "$(printf '%s' "$sc_out" | sed -n '/^Stage cut: a key/,/Score/p' \
+     | grep -c '^ *[+-][0-9]')" "0"
+
+# THE CHECKS THAT CAN FAIL.  Pinned below every score the cut never fires,
+# which must be the plain climb exactly; pinned above every score it cuts
+# every tested restart, which must score fewer plugboards and say so -- and
+# must still leave each key its exempt first restart.
+sc_off=$(sc_scored X=)
+check "--stage-cut with the gate below every score is the plain climb" \
+  "$(sc_scored ENIGMA_STAGE_GATE=-1e9 --stage-cut 30)" "$sc_off"
+sc_all=$(sc_scored ENIGMA_STAGE_GATE=1e9 --stage-cut 30)
+check "--stage-cut with the gate above every score cuts every tested restart" \
+  "$([ -n "$sc_all" ] && [ "$sc_all" -lt "$sc_off" ] && echo fewer)" "fewer"
+check "--stage-cut reports the cut restarts against those tested" \
+  "$(sc_run ENIGMA_STAGE_GATE=1e9 --stage-cut 30 \
+     | grep -c '^Stage cut: ended 3 restarts .* of 3 tested (100.0%)')" "1"
+check "--stage-cut never cuts a key's first restart" \
+  "$(sc_run ENIGMA_STAGE_GATE=1e9 --stage-cut 30 --dump-all \
+     | grep -c '^dumpall')" "1"
+check "--stage-cut composes with --seed-dedup" \
+  "$(sc_scored ENIGMA_STAGE_GATE=-1e9 --stage-cut 30 --seed-dedup)" \
+  "$(sc_scored X= --seed-dedup)"
+
+# -T independence: the gate is sampled single-threaded from opt_seed before
+# the workers start, and each cut is a function of its own work item.
+sc_t1=$(printf '%s' "$br_ct" | ENIGMA_SEED=0 "$ENIGMA" -c -K -S k4q10 \
+          -l english -u B -w 231 -r AAA -g QM. -R 4 --stage-cut 30 -T 1 2>&1 \
+        | grep -E '^Stage cut|scores below|^[A-Z]+$')
+sc_t4=$(printf '%s' "$br_ct" | ENIGMA_SEED=0 "$ENIGMA" -c -K -S k4q10 \
+          -l english -u B -w 231 -r AAA -g QM. -R 4 --stage-cut 30 -T 4 2>&1 \
+        | grep -E '^Stage cut|scores below|^[A-Z]+$')
+check "--stage-cut is -T independent (gate, cut count and plaintext)" \
+  "$sc_t1" "$sc_t4"
+
 echo "== IC-ordered first-improvement climb: -K =="
 
 # -J builds its move-visit order by scoring all 325 toggles once per restart.
