@@ -312,7 +312,11 @@ fprintf(out, "  %-24s %s\n", "--crib-rerank F",
   fprintf(out, "  %-24s %s\n", "",
           "restart is never cut. Needs -c, -R 2+ and a");
   fprintf(out, "  %-24s %s\n", "",
-          "staged -S (e.g. k4f10) [0 = off]");
+          "staged -S (e.g. k4f10). Recommended at 30 with");
+  fprintf(out, "  %-24s %s\n", "",
+          "--gated-cap 200 for rotor-key sweeps on telegraphic");
+  fprintf(out, "  %-24s %s\n", "",
+          "traffic; not for a known-key run [0 = off]");
   fprintf(out, "  %-24s %s\n", "--full-text",
           "Print the whole decrypted message with each");
   fprintf(out, "  %-24s %s\n", "", "progress line, not just the first 19 letters [off]");

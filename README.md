@@ -594,6 +594,19 @@ thread count for a given seed.
   little per restart on the true key. On `-l hgnord` it is expected to carry
   over, since the gate is calibrated on whatever table is in use, but that
   is unmeasured; on prose it is unmeasured too.
+- **`--stage-cut P`** — End a restart after its first `--score` stage when
+  that stage scores below the `P`-th percentile of the same stage climbed on
+  512 sampled wrong keys. Under `-S k4f10` the cheap `k4` pre-pass then
+  decides whether a restart is worth its expensive `f10` climb; a key's
+  first restart is never cut, so every key keeps a candidate. With `P = 30`
+  beside `--gated-cap 200`, a restart costs 0.73–0.84 of one without it on
+  wrong keys, and at the restart count that buys it breaks **+0.9 / +2.8 /
+  +0.5pp** more messages at 80 / 107 / 167 letters (z = +2.83 / +6.33 /
+  +1.92, 3000 paired trials each, rotor key given, telegraphic German).
+  Needs `-c`, `-R 2` or more and a staged `-S`. Off by default `[0 = off]`.
+  **Recommended at `30` with `--gated-cap 200` for rotor-key sweeps on
+  telegraphic traffic**; one end-to-end seed so far. Not advised when the
+  rotor key is known, and unmeasured on `-l hgnord` and on prose.
 - **`-p file`** — Compare the recovered plaintext against a known plaintext file
 - **`-v` / `-h`** — Version / help
 
@@ -931,16 +944,18 @@ unknown.
 > pre-pass, so it cannot use greedy's mono pre-pass, which is worth ~3–4 pp over
 > IC. See `eval/eval_sa_vs_greedy.py` and `archived/PERFORMANCE.md` §3.11.
 
-> **On telegraphic traffic use `--score k4f10`, and add `--gated-cap 200`
-> when the rotor key is being searched.** The pre-pass `k4f10` beats `m4f10`
-> there at every length measured. `--gated-cap 200` makes each restart on a
-> wrong key cheaper, and at the restart count that buys it breaks about 1pp
-> more messages at 80–167 letters; leave it off when the rotor key is given,
-> as in the examples above:
+> **On telegraphic traffic use `--score k4f10`, and add `--gated-cap 200
+> --stage-cut 30` when the rotor key is being searched.** The pre-pass
+> `k4f10` beats `m4f10` there at every length measured. `--gated-cap 200`
+> makes each restart on a wrong key cheaper, and at the restart count that
+> buys it breaks about 1pp more messages at 80–167 letters; `--stage-cut 30`
+> on top skips the expensive stage for restarts whose pre-pass already looks
+> like a wrong key's, and buys another 0.5–2.8pp. Leave both off when the
+> rotor key is given, as in the examples above:
 >
 > ```sh
-> ./enigma -c -K --score k4f10 --polish --gated-cap 200 -R 16 -f \
->          -l wehrmacht -T 4 -u B -w ... -r AA. -g ... < cipher.txt
+> ./enigma -c -K --score k4f10 --polish --gated-cap 200 --stage-cut 30 \
+>          -R 16 -f -l wehrmacht -T 4 -u B -w ... -r AA. -g ... < cipher.txt
 > ```
 
 ## Input, output and diagnostics

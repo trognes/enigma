@@ -35,3 +35,23 @@ L=167: 3000 paired trials
   gatedcap@16 vs base: +16 -21, z = -0.82
   gcsc30@19 vs base: +49 -39, z = +1.07
 pooled, stage cut vs --gated-cap alone: +246 -102, z = +7.72
+
+=== L = 107 RE-RUN at the conservative matched R' = 21
+
+The re-timed ratio 0.743 (eval/results-stage-cut-wrongkey.txt) and the
+first 0.716 average 0.73, i.e. R' = 21.5; -R 21 is the conservative side.
+Same seed and trials; the --gated-cap -R 16 and plain arms reproduce the
+first run exactly (1521 and 1564), which checks the harness's determinism.
+
+L=107: 3000 paired trials
+  base           -R 16: break50 1564  exact 1413  mean  56.1%
+  gatedcap@16    -R 16: break50 1521  exact 1376  mean  54.8%
+  gcsc30@21      -R 21: break50 1605  exact 1456  mean  57.2%
+  gcsc30@21 vs gatedcap@16: +130 -46, z = +6.33
+  gatedcap@16 vs base: +22 -65, z = -4.61
+  gcsc30@21 vs base: +131 -90, z = +2.76
+pooled, stage cut vs --gated-cap alone: +130 -46, z = +6.33
+
+
+With L = 107 at -R 21, the cut against --gated-cap alone pools to
++231 / -104 over L = 80 / 107 / 167, z = +6.94.

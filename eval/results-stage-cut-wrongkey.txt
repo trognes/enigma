@@ -3,3 +3,9 @@ recipe -c -S k4f10 -K --polish -l wehrmacht -T 1; 676 wrong keys per sweep; per-
 L=80  base 0.265 ms per key-restart;  vs base: gatedcap 0.778, gcsc30 0.655
 L=107  base 0.270 ms per key-restart;  vs base: gatedcap 0.832, gcsc30 0.596
 L=167  base 0.349 ms per key-restart;  vs base: gatedcap 0.838, gcsc30 0.696
+
+--- L = 107 re-timed (seed 167, 24 fixtures, same harness):
+recipe -c -S k4f10 -K --polish -l wehrmacht -T 1; 676 wrong keys per sweep; per-restart time from -R 6 minus -R 2
+
+L=107  base 0.262 ms per key-restart;  vs base: gatedcap 0.863, gcsc30 0.641
+ratio gcsc30 / gatedcap = 0.641 / 0.863 = 0.743 (first run 0.716)
