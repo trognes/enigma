@@ -2823,6 +2823,34 @@ competitive with the right-wheel stride, and the two compose multiplicatively.
 produces — which the measured numbers do **not** cover. →
 `archived/IMPROVEMENTS.md` §2.
 
+**Screened at operational length, and the obvious stride on the sound axis
+is ruled out too** (`eval/mid_stride_screen.py`,
+`eval/results-mid-stride-screen.txt`; seed 173, 200 trials per length, true
+rotor key, 10-pair board hidden, `-S k4f10 -K --polish -f -R 8`). Group the 26
+`start1` values (ring1 holding the true offset) by their exact stepping
+events, order the classes by the left wheel's first step, keep every K-th,
+and when the true class is dropped climb at the nearest kept ones. Breaks
+(≥ 50% of letters) against the true key's own climb:
+
+| L | true key | stride 2 | stride 3 | keep-last 2 | keep-last 3 |
+|---:|---:|---:|---:|---:|---:|
+| 80 | 50 | 47 (1.68×) | 23 (2.51×) | 48 (1.66×) | 46 (1.68×) |
+| 107 | 86 | 47 (1.98×) | 18 (2.95×) | 81 (1.51×) | 79 (2.02×) |
+| 167 | 155 | 142 (1.91×) | 119 (2.79×) | 153 (1.68×) | 146 (2.10×) |
+
+(the factor is keys saved). A neighbouring class decodes with the left
+wheel's offset one off for ~26 letters — median 14–21 wrong with the true
+board — and at 80–170 letters that is enough to sink a `-R 8` climb far more
+often than the archived L=439 figure suggested. **But the true class is the
+LAST one — the start1 values whose middle wheel never reaches its notch — in
+73–84% of trials**, so a stride that always keeps it and thins only the firing
+classes rarely touches the true key: keep-last stride 2 loses 2 / 5 / 2 breaks
+(1–6%) for 1.5–1.7× fewer keys. Whether that beats spending the same compute
+on `-R` is not measured: the screen gives the true key's climb, not a sweep
+in which a neighbour's lower score must still beat every wrong key, and the
+refinement that would re-open the dropped classes around the winner is not
+built.
+
 **8. Read the right wheel's phase off one decrypt instead of searching it —
 CLOSED: the rescue it proposed IS the phase scan, and the scan now skips
 duplicate phases instead (exact, ~−21% of a `--tune-phase` run).** Shifting the

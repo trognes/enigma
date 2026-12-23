@@ -1,0 +1,17 @@
+200 trials per length, seed 173; true rotor key, board hidden, -R 8. break50 = >= 50% of letters right.
+
+L=80: 5.0 classes on average; true key breaks 50/200
+  stride 2            : 1.68x fewer keys; true class dropped in  23/200; breaks there 7 -> 4 (lost 5, gained 2); overall 50 -> 47
+  stride 3            : 2.51x fewer keys; true class dropped in 179/200; breaks there 44 -> 17 (lost 32, gained 5); overall 50 -> 23
+  keep-last, stride 2 : 1.66x fewer keys; true class dropped in  19/200; breaks there 6 -> 4 (lost 4, gained 2); overall 50 -> 48
+  keep-last, stride 3 : 1.68x fewer keys; true class dropped in  16/200; breaks there 5 -> 1 (lost 5, gained 1); overall 50 -> 46
+L=107: 6.1 classes on average; true key breaks 86/200
+  stride 2            : 1.98x fewer keys; true class dropped in 175/200; breaks there 76 -> 37 (lost 43, gained 4); overall 86 -> 47
+  stride 3            : 2.95x fewer keys; true class dropped in 181/200; breaks there 79 -> 11 (lost 69, gained 1); overall 86 -> 18
+  keep-last, stride 2 : 1.51x fewer keys; true class dropped in  15/200; breaks there 6 -> 1 (lost 5, gained 0); overall 86 -> 81
+  keep-last, stride 3 : 2.02x fewer keys; true class dropped in  21/200; breaks there 9 -> 2 (lost 7, gained 0); overall 86 -> 79
+L=167: 8.4 classes on average; true key breaks 155/200
+  stride 2            : 1.91x fewer keys; true class dropped in 115/200; breaks there 90 -> 77 (lost 20, gained 7); overall 155 -> 142
+  stride 3            : 2.79x fewer keys; true class dropped in 181/200; breaks there 140 -> 104 (lost 43, gained 7); overall 155 -> 119
+  keep-last, stride 2 : 1.68x fewer keys; true class dropped in  24/200; breaks there 17 -> 15 (lost 6, gained 4); overall 155 -> 153
+  keep-last, stride 3 : 2.10x fewer keys; true class dropped in  36/200; breaks there 27 -> 18 (lost 12, gained 3); overall 155 -> 146
