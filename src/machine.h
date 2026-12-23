@@ -195,4 +195,14 @@ int step_deltas(const unsigned short * a, const unsigned short * b,
                 int * out, int cap);
 int widen_deltas(int * out, int n, int band, int cap);
 
+/* The stepping events of a key starting at (g1, g2): one entry per character
+   where the middle wheel steps, encoded (i << 1) | (left wheel steps too).
+   With the three offsets held fixed this list determines every row
+   setup_mapping() would build, so two phases with equal lists decode
+   identically -- which is what lets --tune-phase skip one. O(events), using
+   the same notch_gap jumps as setup_mapping(). Returns the count, or -1 if
+   more than `cap` would be needed. w1/w2 are TRANSLATED rotor indices. */
+int step_events(int w1, int w2, int g1, int g2, unsigned short * out,
+                int cap);
+
 #endif

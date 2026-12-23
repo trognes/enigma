@@ -353,6 +353,41 @@ void setup_mapping(machine & m, bool copy_rows)
   m.grundstellung[2] = static_cast<unsigned char>(add26(d2, r2));
 }
 
+/* See machine.h. Mirrors setup_mapping()'s loop exactly: an event is a
+   character where either notch fires, the middle wheel steps, and the left
+   wheel steps with it when the middle sits on its own notch (the double step);
+   between events the right wheel runs alone for notch_gap characters. */
+int step_events(int w1, int w2, int g1, int g2, unsigned short * out,
+                int cap)
+{
+  int n_ev = 0;
+  int i = 0;
+  while (i < textlength)
+    {
+      if (notch[w1][g1] || notch[w2][g2])
+        {
+          if (n_ev == cap)
+            {
+              return -1;
+            }
+          out[n_ev++] = static_cast<unsigned short>((i << 1)
+                                                    | (notch[w1][g1] ? 1 : 0));
+          g1 = step26(g1);
+          g2 = step26(g2);
+          i++;
+          continue;
+        }
+      int n = notch_gap[w2][g2];   /* >= 1: the right notch is not firing */
+      if (n > textlength - i)
+        {
+          n = textlength - i;
+        }
+      i += n;
+      g2 = (g2 + n) % asize;      /* n can be 26 for a notchless wheel */
+    }
+  return n_ev;
+}
+
 /* Cumulative step counts of the middle and left wheels, per character position,
    for a key starting at (g1, g2). Mirrors setup_mapping()'s stepping exactly --
    including the double step, where the middle wheel sitting on its OWN notch

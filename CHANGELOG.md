@@ -51,6 +51,14 @@ existing command lines can behave differently or stop working.
 
 ### Changed
 
+- **`--tune-phase` is ~20% faster on messages up to ~200 letters, with
+  identical output.** Its phase scan scored all 26 × 26 phase pairs with the
+  board frozen, and on a short message many pairs step the middle and left
+  wheels at the same places and so decode identically. The scan now skips a
+  pair whose stepping matches one it has already scored; the result is
+  byte-identical apart from the plugboards-scored count. −21% of a run at
+  107 and 200 letters, −6% at 400 (`eval/results-tune-phase-dedup.txt`).
+
 - **`--gated-cap 200` is recommended for rotor-key sweeps on telegraphic
   traffic** (`-l wehrmacht`), after beating no cap on three seeds at
   80 / 107 / 167 letters and a tuning run that kept 200 and the 90% gate. It

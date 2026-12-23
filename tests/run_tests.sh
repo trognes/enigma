@@ -1393,6 +1393,30 @@ check "--tune-phase control: the fixed starting phase does not recover" \
             -s "$tp_board" -T 1)" = "$tp_pt" && echo recovered || echo no)" \
   "no"
 
+# The phase scan skips every phase pair whose stepping events match a pair it
+# has already scored that round: with the offsets fixed, those decode -- and so
+# score -- identically, and the scan keeps the first strict maximum, so the
+# skip is exact. Checked against ENIGMA_TP_DEDUP=0 on the whole --dump-all with
+# the board hidden, so every key runs a real climb and scan; only the
+# plugboards-scored count may differ. Verified to fail when the signature is
+# weakened to the event COUNT, which merges genuinely different schedules.
+# The first argument is one environment assignment.
+# shellcheck disable=SC2069  # deliberate: keep stderr (the dump), drop stdout
+tp_dump() { printf '%s' "$tp_ct" | env ENIGMA_SEED=0 "$1" "$ENIGMA" -f \
+              -l english -c -u B -w 231 -r "A.." -g "Q.." --tune-phase 1 \
+              -R 1 -T 1 --dump-all 2>&1 >/dev/null; }
+tp_on=$(tp_dump ENIGMA_TP_DEDUP=1)
+tp_off=$(tp_dump ENIGMA_TP_DEDUP=0)
+check "--tune-phase's duplicate-phase skip is exact" \
+  "$(printf '%s' "$tp_on" | grep -v '^Analysed\|^Finished\|^Precomputed')" \
+  "$(printf '%s' "$tp_off" | grep -v '^Analysed\|^Finished\|^Precomputed')"
+tp_n_on=$(printf '%s' "$tp_on" | sed -n 's/.*scored \([0-9]*\) plugboards.*/\1/p')
+tp_n_off=$(printf '%s' "$tp_off" \
+           | sed -n 's/.*scored \([0-9]*\) plugboards.*/\1/p')
+check "--tune-phase's duplicate-phase skip fires" \
+  "$([ -n "$tp_n_on" ] && [ "$tp_n_on" -lt "$tp_n_off" ] && echo fewer)" \
+  "fewer"
+
 # --tune-phase makes the search APPROXIMATE, so it is echoed in the settings for
 # the same reason --ring-stride is. show_settings() runs before the search, so
 # neither the keyspace nor the ciphertext matters here: the option needs ring1
