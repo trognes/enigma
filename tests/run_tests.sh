@@ -3728,6 +3728,103 @@ hist_ct=$hist_m4_ct
 hist_same "histogram climb: M4 is byte-identical" \
   -4 -u b -w B317 -r AAAA -g B"$rgd" -S k4f10 -J
 
+echo "== --mid-stride =="
+
+# --mid-stride K thins the middle wheel's start1 stepping classes (keeping the
+# never-firing one and every Kth firing one) and re-checks the dropped classes
+# after the sweep at ring1 values DERIVED from the winner (ENHANCEMENTS.md
+# item 7).  The fixture's true start1 D sits in class rank 1 of 5, which both
+# K=2 and K=3 drop, so only the refinement can reach it: verified to MISS at
+# both strides with the refinement disabled.  At K=2 the sweep's winner also
+# sits at a right-wheel PHASE other than the true one, so the refinement has
+# to walk start2 as well -- verified to MISS at K=2 (and in Norway and M4)
+# with that walk disabled.  A scan with the board empty, so it stays cheap.
+ms_pt="THEQUICKBROWNFOXJUMPSOVERTHELAZYDOGANDTHENRANAWAYINTOTHEDARKFORESTNEARTHERIVERWHERETHEWATERWASCOLD"
+ms_ct=$(run "$ms_pt" -i -u B -w 123 -r AKZ -g QDX)
+ms_n() {
+  printf '%s' "$ms_ct" | "$ENIGMA" -q -l english -u B -w 123 -r "A.." \
+    -g "Q.." "$@" 2>&1 >/dev/null | sed -n 's/^Analysed \([0-9]*\).*/\1/p'
+}
+for K in 2 3; do
+  check "crack: --mid-stride $K recovers a dropped class" \
+    "$(run "$ms_ct" -q -l english -u B -w 123 -r "A.." -g "Q.." \
+         --mid-stride "$K" -T 1)" "$ms_pt"
+  check "--mid-stride $K is -T independent" \
+    "$(run "$ms_ct" -q -l english -u B -w 123 -r "A.." -g "Q.." \
+         --mid-stride "$K" -T 4)" \
+    "$(run "$ms_ct" -q -l english -u B -w 123 -r "A.." -g "Q.." \
+         --mid-stride "$K" -T 1)"
+  check "--mid-stride $K key count is -T independent" \
+    "$(ms_n --mid-stride "$K" -T 4)" "$(ms_n --mid-stride "$K" -T 1)"
+done
+ms_n1=$(ms_n -T 1)
+ms_n2=$(ms_n --mid-stride 2 -T 1)
+ms_n3=$(ms_n --mid-stride 3 -T 1)
+check "--mid-stride 1 is the unstrided search" \
+  "$(ms_n --mid-stride 1 -T 1)" "$ms_n1"
+check "--mid-stride analyses fewer keys as K grows" \
+  "$([ "$ms_n3" -lt "$ms_n2" ] && [ "$ms_n2" -lt "$ms_n1" ] && echo 1)" "1"
+
+# Norway translates rotor indices and M4 folds a Greek wheel; the refinement
+# indexes the class masks by RAW rotor number, the step schedule by the
+# translated one, so a mix-up hides in exactly these two modes.
+ms_n_ct=$(run "$ms_pt" -n -i -u N -w 123 -r AKZ -g QDX)
+check "crack: Norway + --mid-stride 2 recovers a dropped class" \
+  "$(run "$ms_n_ct" -n -q -l english -u N -w 123 -r "A.." -g "Q.." \
+       --mid-stride 2 -T 1)" "$ms_pt"
+ms_4_ct=$(run "$ms_pt" -4 -i -u b -w B123 -r AAKZ -g KQDX)
+check "crack: M4 + --mid-stride 2 recovers a dropped class" \
+  "$(run "$ms_4_ct" -4 -q -l english -u b -w B123 -r "AA.." -g "KQ.." \
+       --mid-stride 2 -T 1)" "$ms_pt"
+
+# Both strides on together: two refinements, run in sequence on one winner.
+check "crack: --mid-stride 2 with --ring-stride 3" \
+  "$(run "$ms_ct" -q -l english -u B -w 123 -r "A.." -g "Q.." \
+       --mid-stride 2 --ring-stride 3 -T 1)" "$ms_pt"
+
+# Under a climb, with the right wheel pinned (no phase walk): the refinement
+# runs its candidates through the same restarts, and the result must not
+# depend on how they are spread across threads.
+check "crack: --mid-stride 2 under -c" \
+  "$(run "$ms_ct" -c -q -l english -u B -w 123 -r "A.Z" -g "Q.X" \
+       -R 2 --mid-stride 2 --polish -T 1)" "$ms_pt"
+check "--mid-stride 2 under -c is -T independent" \
+  "$(printf '%s' "$ms_ct" | ENIGMA_SEED=3 "$ENIGMA" -c -q -l english -u B \
+       -w 123 -r "A.Z" -g "Q.X" -R 4 --mid-stride 2 -T 4 2>/dev/null)" \
+  "$(printf '%s' "$ms_ct" | ENIGMA_SEED=3 "$ENIGMA" -c -q -l english -u B \
+       -w 123 -r "A.Z" -g "Q.X" -R 4 --mid-stride 2 -T 1 2>/dev/null)"
+
+check "--mid-stride echoes its setting" \
+  "$(printf '%s' "$ms_ct" | "$ENIGMA" -q -l english -u B -w 123 -r "A.Z" \
+       -g "Q.X" --mid-stride 2 2>&1 >/dev/null \
+     | grep -c '^Stride:     middle-wheel classes every 2')" "1"
+
+ms_bad() {
+  _ms_e=$(printf 'AAAA' | "$ENIGMA" "$@" 2>&1 >/dev/null)
+  printf '%s\n' "$_ms_e"
+}
+check "--mid-stride 0 rejected" \
+  "$(ms_bad --mid-stride 0 | grep -c 'Illegal middle stride')" "1"
+check "--mid-stride 27 rejected" \
+  "$(ms_bad --mid-stride 27 | grep -c 'Illegal middle stride')" "1"
+check "--mid-stride needs ring1 wildcarded" \
+  "$(ms_bad -q -l english -r AA. -g A.. --mid-stride 2 \
+     | grep -c 'mid-stride needs both')" "1"
+check "--mid-stride needs start1 wildcarded" \
+  "$(ms_bad -q -l english -r A.. -g AA. --mid-stride 2 \
+     | grep -c 'mid-stride needs both')" "1"
+check "--mid-stride rejects -F" \
+  "$(ms_bad -q -l english -r A.. -g A.. -c -F 10 --mid-stride 2 \
+     | grep -c 'mid-stride is not supported with -F')" "1"
+check "--mid-stride rejects --tune-phase" \
+  "$(ms_bad -q -l english -r A.. -g A.. -c --tune-phase 2 --mid-stride 2 \
+     | grep -c 'tune-phase and --mid-stride')" "1"
+check "--mid-stride rejects --crib" \
+  "$(ms_bad -q -l english -r A.. -g A.. --crib THEQUICK --mid-stride 2 \
+     | grep -c 'not supported with --mid-stride')" "1"
+check "--mid-stride rejects a non-number" \
+  "$(ms_bad --mid-stride junk | grep -c 'Illegal value for --mid-stride')" "1"
+
 # THE SUMMARY AND THE GATE MUST BE THE LAST THING IN THIS FILE.  They were once
 # in the middle, with 166 lines of checks after them, and the cost was not the
 # undercounted tally -- it was that `[ "$fail" -eq 0 ]` was no longer the last

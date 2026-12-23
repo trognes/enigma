@@ -98,6 +98,7 @@ void parse_args(int argc, char * * argv)
   opt_seed_set = false;
   opt_anneal = 0;
   opt_ring_stride = 1;
+  opt_mid_stride = 1;
   opt_tune_phase = 0;
   opt_seed_dedup = 0;
   opt_seed_dedup_bits = 0;   /* 0 = unset; the default of 8 is applied below */
@@ -119,7 +120,7 @@ void parse_args(int argc, char * * argv)
          OPT_DOUBLINGREPORT, OPT_DOUBLINGZ,
          OPT_DOUBLINGMM, OPT_NOPREFLIGHT, OPT_CRIBSEEDS, OPT_SCTANDEM,
          OPT_SEEDDEDUP, OPT_SEEDDEDUPBITS, OPT_SEEDDEDUPMAX,
-         OPT_GATEDCAP, OPT_STAGECUT };
+         OPT_GATEDCAP, OPT_STAGECUT, OPT_MIDSTRIDE };
 
   /* Long-option aliases for the short flags (Part A of archived/REDESIGN.md), plus the two
      long-only options above (Part B). Each aliased long name maps onto its short value,
@@ -171,6 +172,7 @@ void parse_args(int argc, char * * argv)
       { "crib-rerank",    required_argument, nullptr, OPT_CRIBRERANK },
       { "crib-weight",    required_argument, nullptr, OPT_CRIBWEIGHT },
       { "ring-stride",    required_argument, nullptr, OPT_RINGSTRIDE },
+      { "mid-stride",     required_argument, nullptr, OPT_MIDSTRIDE },
       { "tune-phase",     required_argument, nullptr, OPT_TUNEPHASE },
       { "confidence",     required_argument, nullptr, OPT_CONFIDENCE },
       { "no-plug",        required_argument, nullptr, OPT_NOPLUG },
@@ -318,6 +320,9 @@ void parse_args(int argc, char * * argv)
           break;
         case OPT_RINGSTRIDE:
           opt_ring_stride = parse_opt_int(optarg, "--ring-stride");
+          break;
+        case OPT_MIDSTRIDE:
+          opt_mid_stride = parse_opt_int(optarg, "--mid-stride");
           break;
         case OPT_SEEDDEDUP:
           opt_seed_dedup = 1;
@@ -596,6 +601,25 @@ void parse_args(int argc, char * * argv)
     fatal("--ring-stride needs both -r and -g to wildcard the rightmost "
           "wheel's position (e.g. -r ..X -> -r ...)");
 
+  /* --mid-stride K: thin the middle wheel's start1 stepping classes. Those
+     classes exist only when ring1 AND start1 are both wildcarded (the
+     middle-wheel collapse's own precondition), so that is required here. */
+  if ((opt_mid_stride < 1) || (opt_mid_stride > asize))
+    {
+      fatal("Illegal middle stride (--mid-stride must be 1 to 26)");
+    }
+  if ((opt_mid_stride > 1) &&
+      ((opt_ringstellung[1] != '.') || (opt_grundstellung[1] != '.')))
+    {
+      fatal("--mid-stride needs both -r and -g to wildcard the middle "
+            "wheel's position (e.g. -r A.A -> -r A..)");
+    }
+  if ((opt_mid_stride > 1) && opt_true_key)
+    {
+      fatal("--mid-stride is not supported with --true-key (which turns "
+            "the middle-wheel collapse it thins off)");
+    }
+
   /* --seed-dedup: skip the target climb when this restart's stage-0 seed has
      already been climbed for this key.
 
@@ -663,6 +687,11 @@ void parse_args(int argc, char * * argv)
       if (opt_ring_stride > 1)
         fatal("--tune-phase and --ring-stride are alternatives: both "
               "reparameterise the ring positions the search enumerates");
+      if (opt_mid_stride > 1)
+        {
+          fatal("--tune-phase and --mid-stride are alternatives: both "
+                "reparameterise the ring positions the search enumerates");
+        }
       if (opt_crib_text || opt_crib_list)
         fatal("--tune-phase is not supported with --crib (the crib deduction "
               "is a per-key test, and the tuning moves the key under it)");
@@ -702,6 +731,10 @@ void parse_args(int argc, char * * argv)
               "the climb)");
       if (opt_ring_stride > 1)
         fatal("--crib is not supported with --ring-stride");
+      if (opt_mid_stride > 1)
+        {
+          fatal("--crib is not supported with --mid-stride");
+        }
       if (opt_anneal > 0)
         fatal("--crib is not supported with -A (annealing seeds its own board)");
       /* A library holds cribs of many lengths, so one --crib-at cannot be right for
@@ -1136,6 +1169,12 @@ void parse_args(int argc, char * * argv)
   if ((opt_ring_stride > 1) &&
       ((opt_prefilter > 0) || (opt_prefilter_frac > 0.0) || opt_exhaust))
     fatal("--ring-stride is not supported with -F or --exhaust");
+  /* the same reconstruction, for the same reason */
+  if ((opt_mid_stride > 1) &&
+      ((opt_prefilter > 0) || (opt_prefilter_frac > 0.0) || opt_exhaust))
+    {
+      fatal("--mid-stride is not supported with -F or --exhaust");
+    }
   /* -F ranks keys by a rotor-key-indexed tier 1, and --exhaust re-encodes the
      work index as forced pairs; --tune-phase moves the key out from under
      both. */

@@ -428,6 +428,10 @@ int opt_exhaust;    /* --exhaust E: partial plugboard exhaustion -- force E extr
 int opt_confidence;
 
 int opt_ring_stride;
+/* --mid-stride K: the middle wheel's counterpart (1 = off). Keeps every Kth
+   start1 stepping class plus the never-firing one; see g_mid_sweep_mask in
+   keyspace.cc and refine_mid_stride() in refine.cc. */
+int opt_mid_stride;
 /* --seed-dedup: skip the target climb when this restart's stage-0 seed has
    already been climbed for this key.  --seed-dedup-bits is the Bloom filter's
    bits per item (default 8) and --seed-dedup-max an optional memory ceiling

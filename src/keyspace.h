@@ -129,6 +129,10 @@ extern bool g_r2_halve;
    Bit s of row (w1, w2, start2) says "start1 = s is its class's canonical
    member"; search_worker() tests it per key. */
 extern const uint32_t * g_mid_rep_mask;
+/* --mid-stride: what the sweep skips by (== g_mid_rep_mask when off). */
+extern const uint32_t * g_mid_sweep_mask;
+/* --mid-stride: the thinned mask the coarse sweep used (null when off). */
+extern const uint32_t * g_mid_coarse_mask;
 
 /* The two per-task facts the sweep SKIPS keys on: whether this task's right
    wheel takes the two-notch collapse (ring2 >= 13 is dropped), and the §7.12

@@ -821,8 +821,8 @@ void search_worker(machine & m,
                   /* §7.12 row for this wheel order: the collapse depends only on the
                      middle and right rotors, so this follows the wheel order, not the
                      task */
-                  mid_row = g_mid_rep_mask
-                    ? g_mid_rep_mask
+                  mid_row = g_mid_sweep_mask
+                    ? g_mid_sweep_mask
                       + (static_cast<size_t>(t.w[1]) * rotor_count + t.w[2]) * asize
                     : nullptr;
                   /* Right-wheel collapse by 13: applies per wheel order, so
@@ -1601,7 +1601,8 @@ double bruteforce(char * result, bool allow_empty)
      neither silently reverts the other's improvement by re-deriving from the stale
      pre-refinement best.idx. */
   size_t extra_keys_analysed = 0;   /* --ring-stride's refinement pass, added below */
-  if (best.found && (opt_polish || (opt_ring_stride > 1)))
+  if (best.found && (opt_polish || (opt_ring_stride > 1)
+                     || (opt_mid_stride > 1)))
     {
       machine & m = *machines[0];
       size_t rg = rsize * gsize;
@@ -1664,6 +1665,23 @@ double bruteforce(char * result, bool allow_empty)
          the coarse pass skipped, under the winner reconstructed just above.
          Kept a module of its own because it is the one part of the sweep with
          a separable contract -- and the one with a design document behind it. */
+      /* The coarse sweep is over: from here on search_worker must skip by the
+         FULL middle-wheel mask again. Both refinements score their candidates
+         through it, and the dropped classes are exactly what they exist to
+         reach -- left on the thinned mask they built the right candidates and
+         then silently skipped every one in a dropped class. */
+      g_mid_sweep_mask = g_mid_rep_mask;
+      /* --mid-stride's refinement first: it re-checks the dropped middle
+         classes at the winner's own ring2, which --ring-stride's refinement
+         (punctured at that ring2) would never revisit. Unfiltered for the same
+         reason as below. */
+      if (opt_mid_stride > 1)
+        {
+          seed_dedup_suspend(true);
+          extra_keys_analysed += refine_mid_stride(machines, tasks, cur_wo,
+                                                   rc, gc, restarts_par, best);
+          seed_dedup_suspend(false);
+        }
       if (opt_ring_stride > 1)
         {
           /* THE REFINEMENT RUNS UNFILTERED, and saying so is not enough -- it
@@ -1675,8 +1693,9 @@ double bruteforce(char * result, bool allow_empty)
              of keys against the coarse pass's millions). Set and cleared from
              this thread, outside the refinement's own fan-out and join. */
           seed_dedup_suspend(true);
-          extra_keys_analysed = refine_ring_stride(machines, tasks, cur_wo, range,
-                                                   rc, gc, restarts_par, best);
+          extra_keys_analysed += refine_ring_stride(machines, tasks, cur_wo,
+                                                    range, rc, gc,
+                                                    restarts_par, best);
           seed_dedup_suspend(false);
         }
 

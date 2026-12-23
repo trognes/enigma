@@ -15,6 +15,7 @@
 #include <set>
 #include <vector>
 #include <stdint.h>
+#include <utility>
 
 /* Fill a search_range's ring-2 value list from a 26-bit mask (bit v = test ring2 v).
    A mask is how callers naturally express the set -- a stride, a wrapped window, a
@@ -80,6 +81,22 @@ static std::vector<uint32_t> g_mid_rep_store;
    carry, and harmless because the decode, and so the plaintext, is
    identical. */
 const uint32_t * g_mid_rep_mask = nullptr;
+
+/* --mid-stride: the mask the SWEEP skips by, which is the full §7.12 mask
+   above thinned to every Kth class -- or the full mask itself when the stride
+   is off. Classes are ordered by when the middle wheel first fires (the left
+   wheel's first step), and the never-firing class -- where the true key sits
+   in 73-84% of messages at operational length (ENHANCEMENTS.md item 7) -- is
+   always kept. Only the sweep, the seed-dedup slot map and the scored-key
+   count read this one; the refinements and key_to_machine() keep the full
+   mask, since the dropped classes are exactly what they must reach. */
+static std::vector<uint32_t> g_mid_coarse_store;
+const uint32_t * g_mid_sweep_mask = nullptr;
+/* The thinned mask itself, null when --mid-stride is off. Kept apart from
+   g_mid_sweep_mask because the sweep is put back on the full mask before the
+   refinements run, and refine_mid_stride() still needs to know which classes
+   the coarse pass dropped. */
+const uint32_t * g_mid_coarse_mask = nullptr;
 
 /* The --ring-stride refinement's middle-wheel offset window (mid_ring_window = 2) USED to
    live here. It is gone because the refinement now DERIVES that offset from the coarse
@@ -427,6 +444,61 @@ key_space build_key_space()
       g_mid_rep_mask = g_mid_rep_store.data();
     }
 
+  g_mid_coarse_store.clear();
+  g_mid_sweep_mask = g_mid_rep_mask;
+  g_mid_coarse_mask = nullptr;
+  if ((g_mid_rep_mask != nullptr) && (opt_mid_stride > 1))
+    {
+      g_mid_coarse_store = g_mid_rep_store;
+      for (size_t row = 0; row < g_mid_coarse_store.size(); row++)
+        {
+          const uint32_t full = g_mid_rep_store[row];
+          if (full == 0)
+            {
+              continue;   /* a rotor pair this search does not use */
+            }
+          const int w1 = static_cast<int>(row / asize) / rotor_count;
+          const int w2 = static_cast<int>(row / asize) % rotor_count;
+          const int s2 = static_cast<int>(row % asize);
+          /* (first firing, start1) per class representative; "never fires"
+             sorts last. */
+          int key[asize];
+          int rep[asize];
+          int n = 0;
+          for (int s1 = 0; s1 < asize; s1++)
+            {
+              if ((full >> s1) & 1u)
+                {
+                  const int f = mid_first_fire(w1, w2, s1, s2, textlength);
+                  key[n] = (f < 0) ? textlength : f;
+                  rep[n] = s1;
+                  n++;
+                }
+            }
+          for (int i = 1; i < n; i++)          /* insertion sort, n <= 26 */
+            {
+              for (int j = i; (j > 0) && ((key[j] < key[j - 1])
+                                          || ((key[j] == key[j - 1])
+                                              && (rep[j] < rep[j - 1]))); j--)
+                {
+                  std::swap(key[j], key[j - 1]);
+                  std::swap(rep[j], rep[j - 1]);
+                }
+            }
+          uint32_t kept = 1u << rep[n - 1];     /* the last class, always */
+          for (int r = 0; r < n - 1; r++)
+            {
+              if ((r % opt_mid_stride) == 0)
+                {
+                  kept |= 1u << rep[r];
+                }
+            }
+          g_mid_coarse_store[row] = kept;
+        }
+      g_mid_sweep_mask = g_mid_coarse_store.data();
+      g_mid_coarse_mask = g_mid_sweep_mask;
+    }
+
   /* Right-wheel collapse by 13 (see g_r2_halve). rc[2] == 26 already implies
      ring2 was left fully wildcarded -- a pinned ring2 gives rc[2] == 1, and
      --ring-stride and --tune-phase both leave it short of 26 -- so this one
@@ -487,9 +559,11 @@ bool task_r2_halved(const wheel_task & t)
 
 const uint32_t * task_mid_row(const wheel_task & t)
 {
-  if (g_mid_rep_mask == nullptr)
-    return nullptr;
-  return g_mid_rep_mask
+  if (g_mid_sweep_mask == nullptr)
+    {
+      return nullptr;
+    }
+  return g_mid_sweep_mask
          + (static_cast<size_t>(t.w[1]) * rotor_count + t.w[2]) * asize;
 }
 

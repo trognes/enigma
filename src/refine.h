@@ -67,4 +67,17 @@ size_t refine_ring_stride(std::vector<machine *> & machines,
                           size_t restarts_par,
                           best_result & best);
 
+/* --mid-stride's refinement. The coarse sweep kept only every Kth start1
+   stepping class of the middle wheel (plus the never-firing one); this
+   re-checks every DROPPED class at the coarse winner's wheel order, right
+   wheel and wheel 0, deriving ring1 and wheel 0's offset from the step-count
+   difference as refine_ring_stride does. machines[0] must already hold the
+   winner. Returns the keys it scored. Run BEFORE refine_ring_stride, whose
+   own candidates read the full collapse mask and so reach the dropped classes
+   at every other ring2. */
+size_t refine_mid_stride(std::vector<machine *> & machines,
+                         const std::vector<wheel_task> & tasks,
+                         size_t cur_wo, const int * rc, const int * gc,
+                         size_t restarts_par, best_result & best);
+
 #endif
