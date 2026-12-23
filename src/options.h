@@ -88,6 +88,7 @@ extern int opt_crib;
 
 /* key-space reductions and the pre-filter */
 extern int opt_ring_stride;
+extern int opt_mid_stride;
 extern int opt_seed_dedup;
 extern int opt_seed_dedup_bits;
 extern uint64_t opt_seed_dedup_max;

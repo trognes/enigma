@@ -607,6 +607,15 @@ thread count for a given seed.
   **Recommended at `30` with `--gated-cap 200` for rotor-key sweeps on
   telegraphic traffic**; one end-to-end seed so far. Not advised when the
   rotor key is known, and unmeasured on `-l hgnord` and on prose.
+- **`--mid-stride K`** — Search only some of the middle wheel's start
+  positions — the class whose middle wheel never reaches its notch and every
+  `K`th of the others — then re-check the skipped ones near the best key
+  found. Needs `-r` and `-g` to wildcard the middle wheel (`-r A.. -g A..`).
+  An approximation: with the plugboard given it lost nothing in 300 trials,
+  but with the board hidden the re-check can miss when the sweep's best key
+  is a wrong one. Spending the saving on more `-R` measured about +1pp of
+  messages broken at 80–167 letters on one seed (`ENHANCEMENTS.md` item 7);
+  not yet recommended. Off by default `[1 = off]`.
 - **`-p file`** — Compare the recovered plaintext against a known plaintext file
 - **`-v` / `-h`** — Version / help
 

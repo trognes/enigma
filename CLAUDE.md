@@ -981,6 +981,37 @@ are read from a **data directory** (filenames built as
     restarts after the first stage, of M tested`. Refused with `-A`, `--int`,
     `-F`, `--exhaust`, `--tune-phase`, `--crib`/`--crib-list` and
     `--self-crib-seeds`. Off is byte-identical; `-T`-deterministic.
+- `--mid-stride K` **thin the middle wheel's start1 stepping classes, then
+  refine** (K=1..26, default 1 = off; needs both `-r` and `-g` to wildcard the
+  middle position, the §7.12 collapse's own precondition; refused with `-F`,
+  `--exhaust`, `--tune-phase`, `--crib` and `--true-key`). **Measured, not
+  recommended yet** — `ENHANCEMENTS.md` item 7.
+  - **Keep-last, not a plain stride.** Classes are ordered by the left wheel's
+    first step; the never-firing class is always kept (the true key's in
+    73–84% of trials) and every K-th firing one. A plain stride from rank 0
+    lost up to half the breaks in the screen.
+  - **`g_mid_sweep_mask` is what the sweep and `task_mid_row()` read**; it
+    points at the thinned rows during the sweep and is reset to the full
+    `g_mid_rep_mask` before any refinement, or `search_worker` skips the very
+    classes the refinement re-checks. `g_mid_coarse_mask` stays set so the
+    refinement can tell which classes were dropped. `key_to_machine()` reads
+    the full mask throughout.
+  - **`refine_mid_stride()` derives, it does not band**: one candidate per
+    dropped representative, ring1 = start1 − (winner's offset1 + middle
+    step-count delta), wheel 0 shifted by the left delta — the
+    `--ring-stride` refinement's algebra. **It walks start2 too** when ring2
+    and start2 are both open, holding the winner's offset2: the winner can
+    sit at another right-wheel phase with a compensating middle offset, and
+    the true class is then dropped in a row the winner does not share. An M4
+    fixture missed without the walk; the suite has checks that fail with
+    either half disabled.
+  - **Board given: exact in practice** (0 of 300 randomized trials lost
+    against the unstrided search, K = 2 and 3, three machines). **Board
+    hidden: a trade** — the refinement starts from the sweep's winner, and
+    when that is a wrong key it cannot reach the truth. At matched wall time
+    in a ring1 × start1 sweep it measured +31 / +43 breaks of 3000 at K = 2 /
+    3 (z = +2.25 / +2.77, one seed, `eval/results-mid-stride-ab.txt`); at the
+    same `-R` it loses (z ≈ −10).
 - `-s AB...` fixed plugboard pairs — **held fixed during `-c`/`-A`**: the
   climb/SA never remove or rewire them (their letters are marked in
   `plug_fixed[]`, set once from `opt_steckerbrett` before the threaded search,

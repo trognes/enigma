@@ -2814,7 +2814,8 @@ no longer an issue: `CLAUDE.md` "Two-notch wheels" and the CHANGELOG carry it.
 raises recovery is untested. The same question was asked of `--ring-stride` and
 answered "a wash". → `archived/IMPROVEMENTS.md` §2.
 
-**7. A `--ring-stride` for the middle wheel — premise measured, not built.**
+**7. A `--ring-stride` for the middle wheel — BUILT as `--mid-stride K`,
+measured ahead at matched compute on one seed, not yet recommended.**
 Striding `ring1` costs 3.1% (K=2) / 5.1% (K=3) of the true `offset1`, roughly
 competitive with the right-wheel stride, and the two compose multiplicatively.
 **Read the failed attempt first**: striding `ring1` directly measured 2.4×
@@ -2822,6 +2823,83 @@ competitive with the right-wheel stride, and the two compose multiplicatively.
 4.86× collapse. The sound axis is to thin the *representatives* §7.12 already
 produces — which the measured numbers do **not** cover. →
 `archived/IMPROVEMENTS.md` §2.
+
+**Screened at operational length, and the obvious stride on the sound axis
+is ruled out too** (`eval/mid_stride_screen.py`,
+`eval/results-mid-stride-screen.txt`; seed 173, 200 trials per length, true
+rotor key, 10-pair board hidden, `-S k4f10 -K --polish -f -R 8`). Group the 26
+`start1` values (ring1 holding the true offset) by their exact stepping
+events, order the classes by the left wheel's first step, keep every K-th,
+and when the true class is dropped climb at the nearest kept ones. Breaks
+(≥ 50% of letters) against the true key's own climb:
+
+| L | true key | stride 2 | stride 3 | keep-last 2 | keep-last 3 |
+|---:|---:|---:|---:|---:|---:|
+| 80 | 50 | 47 (1.68×) | 23 (2.51×) | 48 (1.66×) | 46 (1.68×) |
+| 107 | 86 | 47 (1.98×) | 18 (2.95×) | 81 (1.51×) | 79 (2.02×) |
+| 167 | 155 | 142 (1.91×) | 119 (2.79×) | 153 (1.68×) | 146 (2.10×) |
+
+(the factor is keys saved). A neighbouring class decodes with the left
+wheel's offset one off for ~26 letters — median 14–21 wrong with the true
+board — and at 80–170 letters that is enough to sink a `-R 8` climb far more
+often than the archived L=439 figure suggested. **But the true class is the
+LAST one — the start1 values whose middle wheel never reaches its notch — in
+73–84% of trials**, so a stride that always keeps it and thins only the firing
+classes rarely touches the true key: keep-last stride 2 loses 2 / 5 / 2 breaks
+(1–6%) for 1.5–1.7× fewer keys. Whether that beats spending the same compute
+on `-R` is not measured: the screen gives the true key's climb, not a sweep
+in which a neighbour's lower score must still beat every wrong key, and the
+refinement that would re-open the dropped classes around the winner is not
+built.
+
+**Built: `--mid-stride K`.** The sweep keeps the never-firing class and every
+K-th firing one; `refine_mid_stride()` (`src/refine.cc`) then re-checks every
+dropped class at ring1 and wheel 0's offset DERIVED from the step-count
+difference to the winner, as the `--ring-stride` refinement does. It also
+walks start2, holding the winner's right offset, when ring2 and start2 are
+both open — the winner can sit at a right-wheel phase other than the true
+key's, its middle offset compensating, and then the true class is dropped in
+a row the winner does not share. That walk was found by an M4 fixture that
+failed without it. **With the board given the refinement loses nothing**: 0
+of 300 randomized trials at L = 80/107/167 across standard, Norway and M4,
+at K = 2 and 3, against the unstrided search.
+
+**Measured end to end at matched wall time** (`eval/mid_stride_ab.py`,
+`eval/results-mid-stride-ab.txt`; seed 31, 1000 paired trials per length,
+10-pair board hidden, `-S k4f10 -K --polish -f`, a sweep over ring1 × start1
+with everything else given, baseline `-R 8`, each stride at the `-R` its
+measured wall-time ratio buys). break50 against the baseline's 183 / 426 /
+872:
+
+| L | stride 2 | z | stride 3 | z | `-R` bought (2 / 3) |
+|---:|---:|---:|---:|---:|---:|
+| 80 | 194 | +1.32 | **210** | **+3.94** | 13 / 12 |
+| 107 | 438 | +1.46 | 430 | +0.37 | 12 / 14 |
+| 167 | 880 | +1.11 | 884 | +1.38 | 14 / 16 |
+
+**Pooled: stride 2 +31 of 3000 (z = +2.25), stride 3 +43 (z = +2.77)** —
+about +1pp, the size of `--gated-cap` and `--stage-cut`. All six cells are
+positive and only one resolves alone. At the SAME `-R` both lose clearly
+(pooled z = −9.4 and −10.2), so this is a restarts-for-coverage trade like
+those two, not a free reduction.
+
+**Why it is not recommended yet.** One seed: this file records a single-seed
+z = −3.08 that did not replicate. The calibration behind the bought `-R` used
+eight fixtures and reads within ~±0.03 of the key-count ratio, enough to move
+an arm by one restart. And the sweep is SMALL — the right wheel given, a few
+hundred keys — while the stride's failure mode is a wrong winner, which a
+full sweep supplies more of; the A/B never exercised the start2 walk. A
+held-out seed and a sweep with start2 open are what would settle it.
+
+**Stride 2 loses more at the same `-R` than stride 3, and that is not a
+bug.** 23 of stride 2's 33 losses at L=80 have the true class KEPT. In the
+cases reproduced, the true class is the never-firing one and its own climb
+failed in both arms; the baseline broke through the class with the LATEST
+first step, whose decode differs from the truth's only after that step, so
+climbing it was in effect extra restarts on the true decode. At five classes
+stride 2 keeps ranks 0, 2, 4 and drops that class (rank 3); stride 3 keeps
+0, 3, 4. A stride anchored to keep the latest-firing class too is the
+obvious variant, and is unmeasured.
 
 **8. Read the right wheel's phase off one decrypt instead of searching it —
 CLOSED: the rescue it proposed IS the phase scan, and the scan now skips

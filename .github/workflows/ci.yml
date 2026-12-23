@@ -180,6 +180,14 @@ jobs:
           # Verified to FAIL (exit 66) with the race reinstated.
           printf 'OWUJLGEZLXLQTANLYHLFKCJXOKTNHKJFVKQPVTQW' \
             | ./enigma -q -l english -u B -w 123 -r AA. -g AA. -c -R 8 --ring-stride 3 --polish -T 8 >/dev/null
+      - name: Threaded --mid-stride refinement is race-free (-T 8)
+        run: |
+          # The middle-wheel refinement runs through the same per-candidate
+          # parallel sub-search, after the sweep has swapped the class mask
+          # its workers read back to the full one. -R 8 for the same reason as
+          # above: the fan-out is capped at the restart count.
+          printf 'OWUJLGEZLXLQTANLYHLFKCJXOKTNHKJFVKQPVTQW' \
+            | ./enigma -q -l english -u B -w 123 -r A.Z -g A.X -c -R 8 --mid-stride 2 --polish -T 8 >/dev/null
 
       - name: Threaded --seed-dedup is race-free (-T 8)
         run: |
@@ -255,6 +263,13 @@ jobs:
           # --ring-stride: the refinement's DERIVED candidate set (src/refine.cc).
           $VG ./enigma -c -q -l english -u B -w 123 -r AA. -g AA. \
             -R 2 --ring-stride 3 --polish < ct.txt >/dev/null
+          # --mid-stride: the thinned class masks and the refinement's derived
+          # candidates, under a climb (right wheel pinned) and a scan that walks
+          # the right wheel's phase.
+          $VG ./enigma -c -q -l english -u B -w 123 -r A.Z -g A.X \
+            -R 2 --mid-stride 2 --polish < ct.txt >/dev/null
+          $VG ./enigma -q -l english -u B -w 123 -r A.. -g A.. \
+            --mid-stride 2 < ct.txt >/dev/null
           # --tune-phase: rebuilds the key per work item and re-climbs.
           $VG ./enigma -c -q -l english -u B -w 431 -r A.. -g A.. \
             -R 0 --tune-phase 1 < ct.txt >/dev/null

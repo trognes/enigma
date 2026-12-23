@@ -181,6 +181,13 @@ void help(FILE * out)
   fprintf(out, "  %-24s %s\n", "", "so nothing above 13 pays until K=26, which is 15%");
   fprintf(out, "  %-24s %s\n", "", "cheaper than 13 but loses ~10pp. Still an");
   fprintf(out, "  %-24s %s\n", "", "APPROXIMATION (archived/PERFORMANCE.md 7.11)");
+  fprintf(out, "  %-24s %s\n", "--mid-stride K",
+          "The middle wheel's counterpart: keep the start1");
+  fprintf(out, "  %-24s %s\n", "", "stepping class that never fires plus every Kth");
+  fprintf(out, "  %-24s %s\n", "", "other one, then refine the dropped classes at the");
+  fprintf(out, "  %-24s %s\n", "", "winner (needs -r and -g to wildcard the middle");
+  fprintf(out, "  %-24s %s\n", "", "wheel; no -F/--exhaust) [1..26, 1 = off].");
+  fprintf(out, "  %-24s %s\n", "", "An APPROXIMATION (ENHANCEMENTS.md item 7)");
   fprintf(out, "  %-24s %s\n", "--confidence N",
           "Sample N keys BEFORE the sweep to measure what");
   fprintf(out, "  %-24s %s\n", "",
@@ -606,6 +613,14 @@ void show_settings()
     fprintf(stderr, "Stride:     rightmost ring every %d (--ring-stride), then refine "
             "skipped\n            rings; approximate, may miss the true key\n",
             opt_ring_stride);
+
+  if (opt_mid_stride > 1)
+    {
+      fprintf(stderr, "Stride:     middle-wheel classes every %d "
+              "(--mid-stride), then refine skipped\n"
+              "            classes; approximate, may miss the true key\n",
+              opt_mid_stride);
+    }
 
   /* Same reason: --tune-phase replaces the exhaustive enumeration of the middle
      and right rings with N starting phases plus a frozen-board scan, so the run
