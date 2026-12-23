@@ -1,0 +1,33 @@
+# eval/mid_stride_ab.py --binary <dev at caaf21f> --seed 59  (held-out replication
+# of eval/results-mid-stride-ab.txt, seed 31; matched-time arms only).
+# 1000 trials per length, calibration 8 fixtures, -R 4 vs 32, idle box.
+# Raw: eval/results-mid-stride-ab-seed59.jsonl
+#
+# this seed, pooled over L:  s2 158 only-arm / 67 only-base, z = +6.07;
+#                            s3 184 / 113, z = +4.12
+# both seeds (6000 trials):  s2 268 / 146, net +122, z = +6.00;
+#                            s3 326 / 212, net +114, z = +4.91
+
+recipe -c -S k4f10 -K --polish -l wehrmacht -T 1; sweep over ring1 x start1; baseline -R 8; break50 counts
+
+L=80  n=1000  base breaks 168 (16.8%)
+  wall time per restart vs base: s2 0.636, s3 0.633
+  arm           R  breaks  only-arm  only-base      z  exact  mean%
+  base          8     168         0          0  +0.00    113   21.3
+  s2@time      13     201        49         16  +4.09    132   23.9
+  s3@time      13     199        50         19  +3.73    130   23.8
+
+L=107  n=1000  base breaks 410 (41.0%)
+  wall time per restart vs base: s2 0.691, s3 0.540
+  arm           R  breaks  only-arm  only-base      z  exact  mean%
+  base          8     410         0          0  +0.00    338   43.9
+  s2@time      12     446        68         32  +3.60    354   46.5
+  s3@time      15     436        85         59  +2.17    376   46.0
+
+L=167  n=1000  base breaks 861 (86.1%)
+  wall time per restart vs base: s2 0.629, s3 0.516
+  arm           R  breaks  only-arm  only-base      z  exact  mean%
+  base          8     861         0          0  +0.00    763   86.1
+  s2@time      13     883        41         19  +2.84    806   88.2
+  s3@time      16     875        49         35  +1.53    810   87.7
+

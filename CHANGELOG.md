@@ -56,10 +56,11 @@ existing command lines can behave differently or stop working.
   73–84% of messages) and every `K`th of the others, then re-checks every
   skipped class at ring settings derived from the best key found. With the
   plugboard given it lost nothing against the full search in 300 randomized
-  trials; with it hidden, spending the 1.5–2× saving on restarts broke +31
-  (stride 2) and +43 (stride 3) of 3000 messages more than the full search
-  at the same wall time (z = +2.25 / +2.77, one seed). Not yet recommended.
-  `ENHANCEMENTS.md` item 7. Off by default.
+  trials; with it hidden, spending the 1.5–2× saving on restarts broke
+  +122 (stride 2) and +114 (stride 3) of 6000 messages more than the full
+  search at the same wall time, over two seeds (z = +6.00 / +4.91), the
+  held-out one the stronger. Recommended at `2` whenever ring1 and start1
+  are wildcarded. `ENHANCEMENTS.md` item 7. Off by default.
 
 ### Changed
 

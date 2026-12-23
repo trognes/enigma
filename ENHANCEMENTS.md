@@ -2815,7 +2815,8 @@ raises recovery is untested. The same question was asked of `--ring-stride` and
 answered "a wash". → `archived/IMPROVEMENTS.md` §2.
 
 **7. A `--ring-stride` for the middle wheel — BUILT as `--mid-stride K`,
-measured ahead at matched compute on one seed, not yet recommended.**
+replicated on a held-out seed, RECOMMENDED at K=2 when ring1 and start1 are
+open.**
 Striding `ring1` costs 3.1% (K=2) / 5.1% (K=3) of the true `offset1`, roughly
 competitive with the right-wheel stride, and the two compose multiplicatively.
 **Read the failed attempt first**: striding `ring1` directly measured 2.4×
@@ -2883,13 +2884,34 @@ positive and only one resolves alone. At the SAME `-R` both lose clearly
 (pooled z = −9.4 and −10.2), so this is a restarts-for-coverage trade like
 those two, not a free reduction.
 
-**Why it is not recommended yet.** One seed: this file records a single-seed
-z = −3.08 that did not replicate. The calibration behind the bought `-R` used
-eight fixtures and reads within ~±0.03 of the key-count ratio, enough to move
-an arm by one restart. And the sweep is SMALL — the right wheel given, a few
+**It was not recommended on that one seed** — this file records a
+single-seed z = −3.08 that did not replicate — **and the held-out seed then
+came in STRONGER** (`eval/results-mid-stride-ab-seed59.txt`; seed 59, the
+same design and binary behaviour, matched-time arms only). break50 against
+the baseline's 168 / 410 / 861:
+
+| L | stride 2 | z | stride 3 | z | `-R` bought (2 / 3) |
+|---:|---:|---:|---:|---:|---:|
+| 80 | 201 | +4.09 | 199 | +3.73 | 13 / 13 |
+| 107 | 446 | +3.60 | 436 | +2.17 | 12 / 15 |
+| 167 | 883 | +2.84 | 875 | +1.53 | 13 / 16 |
+
+**Pooled over both seeds: stride 2 +122 of 6000 (z = +6.00), stride 3 +114
+(z = +4.91).** All twelve matched-time cells are positive, and the
+replicating seed is the larger one, so no winner's curse is visible. That is
+about +2pp of break50 — twice what `--gated-cap` and `--stage-cut` each
+measured.
+
+**K=2 is the operating point.** The two strides gain about the same, but
+stride 2 resolves at every length on the held-out seed where stride 3 does
+not, and it drops fewer classes, so it leans less on the refinement's
+approximation.
+
+**One scope limit stands.** The sweep is SMALL — the right wheel given, a few
 hundred keys — while the stride's failure mode is a wrong winner, which a
-full sweep supplies more of; the A/B never exercised the start2 walk. A
-held-out seed and a sweep with start2 open are what would settle it.
+full sweep supplies more of, and the A/B never exercised the start2 walk. A
+full sweep at these trial counts costs ~26× as much per trial; until one is
+run, the recommendation rests on the ring1 × start1 sweep.
 
 **Stride 2 loses more at the same `-R` than stride 3, and that is not a
 bug.** 23 of stride 2's 33 losses at L=80 have the true class KEPT. In the
