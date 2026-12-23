@@ -187,7 +187,11 @@ void help(FILE * out)
   fprintf(out, "  %-24s %s\n", "", "other one, then refine the dropped classes at the");
   fprintf(out, "  %-24s %s\n", "", "winner (needs -r and -g to wildcard the middle");
   fprintf(out, "  %-24s %s\n", "", "wheel; no -F/--exhaust) [1..26, 1 = off].");
-  fprintf(out, "  %-24s %s\n", "", "An APPROXIMATION (ENHANCEMENTS.md item 7)");
+  fprintf(out, "  %-24s %s\n", "",
+          "An APPROXIMATION, but it buys restarts: recommended");
+  fprintf(out, "  %-24s %s\n", "",
+          "at 2 when ring1 and start1 are wildcarded");
+  fprintf(out, "  %-24s %s\n", "", "(ENHANCEMENTS.md item 7).");
   fprintf(out, "  %-24s %s\n", "--confidence N",
           "Sample N keys BEFORE the sweep to measure what");
   fprintf(out, "  %-24s %s\n", "",

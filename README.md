@@ -613,9 +613,12 @@ thread count for a given seed.
   found. Needs `-r` and `-g` to wildcard the middle wheel (`-r A.. -g A..`).
   An approximation: with the plugboard given it lost nothing in 300 trials,
   but with the board hidden the re-check can miss when the sweep's best key
-  is a wrong one. Spending the saving on more `-R` measured about +1pp of
-  messages broken at 80–167 letters on one seed (`ENHANCEMENTS.md` item 7);
-  not yet recommended. Off by default `[1 = off]`.
+  is a wrong one. Spending the saving on more `-R` breaks about 2pp more
+  messages at 80–167 letters than the full search at the same wall time
+  (+122 of 6000 over two seeds, z = +6.00, telegraphic German;
+  `ENHANCEMENTS.md` item 7). **Recommended at `2` whenever `-r` and `-g`
+  wildcard the middle wheel.** Measured in a sweep with the right wheel
+  given; a full sweep is unmeasured. Off by default `[1 = off]`.
 - **`-p file`** — Compare the recovered plaintext against a known plaintext file
 - **`-v` / `-h`** — Version / help
 
@@ -959,8 +962,11 @@ unknown.
 > makes each restart on a wrong key cheaper, and at the restart count that
 > buys it breaks about 1pp more messages at 80–167 letters; `--stage-cut 30`
 > on top skips the expensive stage for restarts whose pre-pass already looks
-> like a wrong key's, and buys another 0.5–2.8pp. Leave both off when the
-> rotor key is given, as in the examples above:
+> like a wrong key's, and buys another 0.5–2.8pp. If the sweep also
+> wildcards the middle wheel's ring (`-r A..`), add `--mid-stride 2`, which
+> searches fewer middle-wheel starts and spends the saving on restarts
+> (about 2pp more). Leave all three off when the rotor key is given, as in
+> the examples above:
 >
 > ```sh
 > ./enigma -c -K --score k4f10 --polish --gated-cap 200 --stage-cut 30 \

@@ -633,7 +633,10 @@ are read from a **data directory** (filenames built as
 > rotor-key sweep on telegraphic traffic** (~+1pp of break50 at matched
 > compute on three seeds; not for a known-key plugboard run, and unmeasured on
 > `hgnord` and on prose — see its entry), and **`--stage-cut 30` beside it**
-> (+0.5–2.8pp more on one end-to-end seed, same scope). Several opt-in flags
+> (+0.5–2.8pp more on one end-to-end seed, same scope), and **`--mid-stride
+> 2` whenever ring1 and start1 are wildcarded** (+2pp of break50 at matched
+> compute on two seeds, telegraphic traffic, in a sweep with the right wheel
+> given). Several opt-in flags
 > are **not
 > recommended** — they are dominated, ablation/measurement tools, or only
 > conditionally useful, and have not been proven to strictly dominate on the
@@ -688,7 +691,9 @@ are read from a **data directory** (filenames built as
 > behind at any length measured; see the `-S k` entry). `i4f10` is the
 > runner-up there and still beats `m4f10` at L≥107. **In a rotor-key sweep
 > on telegraphic traffic add `--gated-cap 200 --stage-cut 30`**, which make
-> wrong-key restarts cheaper and spend the saving on more of them.
+> wrong-key restarts cheaper and spend the saving on more of them, **and
+> `--mid-stride 2` when the sweep wildcards ring1 and start1** (`-r A..
+> -g A..`), which spends a 1.5–1.7× smaller keyspace the same way.
 
 - `-u X` reflector A/B/C or `.` wildcard (`N` forced by `-n`)
 - `-w XYZ` wheels (digits, or `.` per position to brute-force)
@@ -984,8 +989,9 @@ are read from a **data directory** (filenames built as
 - `--mid-stride K` **thin the middle wheel's start1 stepping classes, then
   refine** (K=1..26, default 1 = off; needs both `-r` and `-g` to wildcard the
   middle position, the §7.12 collapse's own precondition; refused with `-F`,
-  `--exhaust`, `--tune-phase`, `--crib` and `--true-key`). **Measured, not
-  recommended yet** — `ENHANCEMENTS.md` item 7.
+  `--exhaust`, `--tune-phase`, `--crib` and `--true-key`). **Recommended at
+  `K = 2` whenever ring1 and start1 are wildcarded** — replicated on a
+  held-out seed, `ENHANCEMENTS.md` item 7.
   - **Keep-last, not a plain stride.** Classes are ordered by the left wheel's
     first step; the never-firing class is always kept (the true key's in
     73–84% of trials) and every K-th firing one. A plain stride from rank 0
@@ -1010,8 +1016,14 @@ are read from a **data directory** (filenames built as
     hidden: a trade** — the refinement starts from the sweep's winner, and
     when that is a wrong key it cannot reach the truth. At matched wall time
     in a ring1 × start1 sweep it measured +31 / +43 breaks of 3000 at K = 2 /
-    3 (z = +2.25 / +2.77, one seed, `eval/results-mid-stride-ab.txt`); at the
-    same `-R` it loses (z ≈ −10).
+    3 (z = +2.25 / +2.77, `eval/results-mid-stride-ab.txt`), and a held-out
+    seed came in stronger, +91 / +71 (z = +6.07 / +4.12,
+    `eval/results-mid-stride-ab-seed59.txt`): pooled **+122 / +114 of 6000,
+    z = +6.00 / +4.91**, all twelve cells positive. At the same `-R` it loses
+    (z ≈ −10), so it is a restarts-for-coverage trade.
+  - **Scope**: the A/B sweep had the right wheel given (a few hundred keys).
+    A full sweep has more wrong keys to win, which is how the stride fails,
+    and that is unmeasured.
 - `-s AB...` fixed plugboard pairs — **held fixed during `-c`/`-A`**: the
   climb/SA never remove or rewire them (their letters are marked in
   `plug_fixed[]`, set once from `opt_steckerbrett` before the threaded search,
