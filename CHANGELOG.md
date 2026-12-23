@@ -49,6 +49,18 @@ existing command lines can behave differently or stop working.
   given). Recommended at 30 for rotor-key sweeps on telegraphic traffic.
   `ENHANCEMENTS.md` item 26. Off by default.
 
+- **`--mid-stride K`: thin the middle wheel's start positions, then
+  re-check what was skipped.** The middle-wheel collapse already reduces the
+  middle wheel's start to one value per stepping class; this keeps the class
+  whose middle wheel never reaches its notch (where the true key sits in
+  73–84% of messages) and every `K`th of the others, then re-checks every
+  skipped class at ring settings derived from the best key found. With the
+  plugboard given it lost nothing against the full search in 300 randomized
+  trials; with it hidden, spending the 1.5–2× saving on restarts broke +31
+  (stride 2) and +43 (stride 3) of 3000 messages more than the full search
+  at the same wall time (z = +2.25 / +2.77, one seed). Not yet recommended.
+  `ENHANCEMENTS.md` item 7. Off by default.
+
 ### Changed
 
 - **`--tune-phase` is ~20% faster on messages up to ~200 letters, with

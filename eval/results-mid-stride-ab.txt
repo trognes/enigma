@@ -1,0 +1,36 @@
+# eval/mid_stride_ab.py --binary <this commit's enigma> --same-r
+# seed 31 (default), 1000 trials per length, calibration 8 fixtures,
+# -R 4 vs 32, run before any trial on an idle box.  Raw: eval/results-mid-stride-ab.jsonl
+#
+# pooled over L, matched wall time: s2 110 only-arm / 79 only-base, z = +2.25;
+#                                   s3 142 / 99, z = +2.77
+
+recipe -c -S k4f10 -K --polish -l wehrmacht -T 1; sweep over ring1 x start1; baseline -R 8; break50 counts
+
+L=80  n=1000  base breaks 183 (18.3%)
+  wall time per restart vs base: s2 0.606, s3 0.641
+  arm           R  breaks  only-arm  only-base      z  exact  mean%
+  base          8     183         0          0  +0.00    127   23.0
+  s2@R          8     155         5         33  -4.54    113   20.7
+  s2@time      13     194        40         29  +1.32    145   24.2
+  s3@R          8     173         3         13  -2.50    118   22.4
+  s3@time      12     210        37         10  +3.94    148   25.5
+
+L=107  n=1000  base breaks 426 (42.6%)
+  wall time per restart vs base: s2 0.686, s3 0.580
+  arm           R  breaks  only-arm  only-base      z  exact  mean%
+  base          8     426         0          0  +0.00    352   45.3
+  s2@R          8     394         6         38  -4.82    319   42.5
+  s2@time      12     438        40         28  +1.46    365   46.7
+  s3@R          8     363        12         75  -6.75    310   39.6
+  s3@time      14     430        61         57  +0.37    371   45.8
+
+L=167  n=1000  base breaks 872 (87.2%)
+  wall time per restart vs base: s2 0.573, s3 0.509
+  arm           R  breaks  only-arm  only-base      z  exact  mean%
+  base          8     872         0          0  +0.00    767   87.1
+  s2@R          8     826         0         46  -6.78    738   83.1
+  s2@time      14     880        30         22  +1.11    804   88.2
+  s3@R          8     813         3         62  -7.32    723   81.8
+  s3@time      16     884        44         32  +1.38    811   88.6
+
