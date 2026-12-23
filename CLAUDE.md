@@ -3538,9 +3538,13 @@ item runs:
 
 Step 2 is **scanned, not climbed**: the axis is only 26 × 26 and the score along
 it is not reliably monotone (the peak is correct far more often than the path to
-it is uphill), so steepest ascent can stall short of the truth. The scan costs
-about half a plugboard climb — against the 676 plugboard climbs it *replaces*,
-since the outer sweep no longer enumerates the phase subspace at all.
+it is uphill), so steepest ascent can stall short of the truth. The scan is
+cheap beside the 676 plugboard climbs it *replaces*, since the outer sweep no
+longer enumerates the phase subspace at all — but it is **not** cheap beside the
+one climb it follows: timed per work item it was **37% of a `--tune-phase` run
+at L=200 and 45% at L=400**, about a full climb, where this sentence used to
+say "about half a plugboard climb". That is why it now skips duplicate phases
+(below).
 
 **Measured** (L=439, 10 plugs hidden, board frozen): the score peaks at the true
 phase in **8/8** trials when the starting phase error is ≤ 5, with a wide margin
@@ -3583,6 +3587,26 @@ Implementation notes worth knowing before touching it:
   schedule optimises an earlier model first), so the board is snapshotted before
   it and restored if the move loses; otherwise the returned score and the
   machine the caller merges describe different things.
+- **The scan skips phase pairs that provably decode alike.** With the offsets
+  held, a phase pair reaches the decode only through *where* the middle and
+  left wheels step — the right wheel's offset advances identically every
+  character — so `step_events()` (`machine.cc`, the same `notch_gap` jumps as
+  `setup_mapping()`, O(L/13) a pair) gives an exact signature, and a pair
+  matching one already scored that round is skipped. Short messages leave
+  many such pairs: the left wheel's timing has ~L/26 classes, not 26. **Exact,
+  not approximate**: duplicates score identically and the scan keeps the
+  first strict maximum in a fixed order, so the output is byte-identical but
+  for the plugboards-scored count — verified across 12 cells (L = 60–400,
+  single- and two-notch wheels, Norway, M4, `--tune-phase 1`/`2`) and
+  `-T`-independent. Worth **−21% of a `--tune-phase` run at L = 107 and 200,
+  −6% at L = 400** (one fixture per length, min of 5 interleaved runs;
+  `eval/tune_phase_dedup_ab.py`, `eval/results-tune-phase-dedup.txt`).
+  `$ENIGMA_TP_DEDUP=0` turns it off; a suite check compares the two paths and
+  was verified to fail when the signature is weakened to the event count.
+  **The left-wheel flag in each event is near-redundant** — a double step
+  shows up as an extra event one position after a right-notch event — so
+  dropping it changed nothing even at L=400; it is kept because the edge
+  cases (a double step on the first letter) are real and it costs nothing.
 - Rejected with `--ring-stride` (both reparameterise the ring positions), with
   `-F`/`--exhaust` (both re-encode the work index) and with `--crib`/`-A`.
 

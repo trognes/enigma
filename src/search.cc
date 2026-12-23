@@ -75,6 +75,19 @@ static std::atomic<size_t> g_tk_idx{static_cast<size_t>(-1)};   /* flat idx of t
    even AT the true phase). The capture radius is ~0.4*L/26, so it widens with
    message length: 25% at L=439 against 67% at L=900 for distance 13. That is
    why the key space keeps several starting phases rather than one. */
+/* $ENIGMA_TP_DEDUP=0 turns off the phase scan's duplicate skip below, so one
+   binary can show the two paths agree. Read once. */
+static bool tp_dedup_on()
+{
+  static const bool on = []
+    {
+      const char * v = getenv("ENIGMA_TP_DEDUP");
+      return (v == nullptr) || (*v == 0)
+             || (parse_opt_int(v, "$ENIGMA_TP_DEDUP") != 0);
+    }();
+  return on;
+}
+
 static double tune_phase(machine & m, uint64_t * rng, double score)
 {
   const int o1 = diff26(m.grundstellung[1], m.ringstellung[1]);
@@ -91,8 +104,36 @@ static double tune_phase(machine & m, uint64_t * rng, double score)
      describe different things. */
   unsigned char save_board[asize];
 
+  /* The scan's duplicate skip. With the offsets fixed, a phase pair reaches
+     the decode only through WHEN the middle and left wheels step, and short
+     messages leave many of the 676 pairs with the same step events (the left
+     wheel's timing has ~L/26 classes, not 26). Pairs whose events match one
+     already scanned this round decode identically, so they score identically
+     and -- the scan keeping the FIRST strict maximum in a fixed order -- can
+     never change its answer. Skipping them is exact; only the plugboards
+     scored count moves. The events cost O(L/13) a pair against O(L) for the
+     rows and the decode they save. Signatures that would need more than `cap`
+     entries are simply scanned. */
+  const bool dedup = tp_dedup_on();
+  const int cap = textlength / 12 + 8;
+  const int nslots = 1024;               /* > 676 pairs, a power of two */
+  thread_local std::vector<unsigned short> ev;
+  thread_local std::vector<int> ev_len;
+  thread_local std::vector<int> slot;
+  if (dedup)
+    {
+      ev.resize(static_cast<size_t>(asize) * asize * cap);
+      ev_len.resize(static_cast<size_t>(asize) * asize);
+      slot.resize(nslots);
+    }
+
   for (int round = 0; round < tune_phase_rounds; round++)
     {
+      int nsig = 0;
+      if (dedup)
+        {
+          std::fill(slot.begin(), slot.end(), -1);
+        }
       /* Scan every phase with the board frozen. copy_rows is false: each phase
          is scored once, so this reads rows straight from subst_array like the
          plain sweep, instead of paying the climb path's per-position copy. */
@@ -101,6 +142,44 @@ static double tune_phase(machine & m, uint64_t * rng, double score)
       for (int p1 = 0; p1 < asize; p1++)
         for (int p2 = 0; p2 < asize; p2++)
           {
+            if (dedup)
+              {
+                unsigned short * e = &ev[static_cast<size_t>(nsig) * cap];
+                const int ne = step_events(m.walzenlage[1], m.walzenlage[2],
+                                           add26(o1, p1), add26(o2, p2), e,
+                                           cap);
+                if (ne >= 0)
+                  {
+                    uint64_t h = 1469598103934665603ULL
+                                 ^ static_cast<uint64_t>(ne);
+                    for (int k = 0; k < ne; k++)
+                      {
+                        h = (h ^ e[k]) * 1099511628211ULL;
+                      }
+                    int s = static_cast<int>(h & (nslots - 1));
+                    bool dup = false;
+                    while (slot[s] >= 0)
+                      {
+                        const int j = slot[s];
+                        if ((ev_len[j] == ne)
+                            && (memcmp(&ev[static_cast<size_t>(j) * cap], e,
+                                       static_cast<size_t>(ne)
+                                       * sizeof(unsigned short)) == 0))
+                          {
+                            dup = true;
+                            break;
+                          }
+                        s = (s + 1) & (nslots - 1);
+                      }
+                    if (dup)
+                      {
+                        continue;
+                      }
+                    slot[s] = nsig;
+                    ev_len[nsig] = ne;
+                    nsig++;
+                  }
+              }
             init_ring_grund(m, r0, p1, p2, g0, add26(o1, p1), add26(o2, p2));
             setup_mapping(m, false);
             const double sc = score_iter(m);

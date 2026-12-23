@@ -2824,14 +2824,15 @@ produces — which the measured numbers do **not** cover. →
 `archived/IMPROVEMENTS.md` §2.
 
 **8. Read the right wheel's phase off one decrypt instead of searching it —
-signal confirmed, does not localise yet.** Shifting the right wheel's phase
-(ring2 and start2 together by `δ`) leaves `offset2` and so the whole
-substitution untouched; only the notch timing moves, displacing the middle wheel
-by exactly one step on a contiguous cyclic block of columns that repeats with
-period 26. The same columns are corrupt in every 26-letter window. So the phase
-could in principle be *derived* — fold the per-position score by `i mod 26`,
-find the low-scoring block, and its boundary is the notch position — in O(1)
-decrypts, where `--tune-phase` spends O(676) scorings on a frozen board.
+CLOSED: the rescue it proposed IS the phase scan, and the scan now skips
+duplicate phases instead (exact, ~−21% of a `--tune-phase` run).** Shifting the
+right wheel's phase (ring2 and start2 together by `δ`) leaves `offset2` and so
+the whole substitution untouched; only the notch timing moves, displacing the
+middle wheel by exactly one step on a contiguous cyclic block of columns that
+repeats with period 26. The same columns are corrupt in every 26-letter window.
+So the phase could in principle be *derived* — fold the per-position score by `i
+mod 26`, find the low-scoring block, and its boundary is the notch position — in
+O(1) decrypts, where `--tune-phase` spends O(676) scorings on a frozen board.
 
 Probed with the board known and the offsets correct, the best case
 (`eval/turnover_localise_probe.py`):
@@ -2855,6 +2856,29 @@ one*, so re-decrypting that stretch with the middle wheel stepped ±1 should tur
 it into clean German — a **verification** rather than a ranking, which cannot
 overfit the way a two-parameter score fit does. That is where this should be
 picked up if it is picked up at all. → `eval/turnover_localise_probe.py`.
+
+**Picked up, and it dissolves.** Re-decrypting a candidate block with the
+middle wheel stepped one is exactly decrypting at the candidate phase that
+corrupts that block, so verifying every block *is* scoring every phase — which
+is `--tune-phase`'s 26 × 26 scan with the board frozen. There is no O(1) route:
+localising by score overfits, and verifying is the scan. Nor would the idea
+help where `--tune-phase` is weak, since its failures are climbs at a too-wrong
+starting phase that never recover a usable board, and both the scan and any
+localisation need that board.
+
+**What it turned up instead is that the scan is expensive.** Timed per work
+item with temporary counters (one fixture, `-S k4f10 -K -f`, `-R 2`), it was
+**37% of a `--tune-phase` run at L=200 and 45% at L=400**, the re-climbs it
+triggers another 19%. Many of its 676 pairs decode identically — with the
+offsets held a pair reaches the decode only through where the middle and left
+wheels step, and the left wheel's timing has only ~L/26 classes — so the scan
+now **skips a pair whose step events match one already scored** that round.
+Exact: output byte-identical to the unskipped scan on 12 cells (L = 60–400,
+single- and two-notch wheels, Norway, M4), `-T`-independent, and the suite
+check comparing the two paths fails when the signature is weakened. It cuts
+13–20% of all plugboards scored and **21% of the wall time at L = 107 and 200,
+6% at L = 400** (`eval/tune_phase_dedup_ab.py`,
+`eval/results-tune-phase-dedup.txt`; one fixture per length).
 
 ## Cribs
 
